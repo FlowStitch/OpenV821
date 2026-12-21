@@ -24,10 +24,23 @@ The **offline audit failed** the ISP fallback reporting, SCP packaging, dashboar
 | SCP and SFTP | Failed | The SCP binary in the public SD root is byte-identical, but startup no longer copies it to executable storage. The reference copied it to `/tmp/scp`. The stock login profile and Dropbear root command path omit `/tmp`, so even the reference copy does not establish standard `scp -O` lookup. The extracted stock root and app filesystems have no SCP or SFTP-server helper. Default OpenSSH SCP uses SFTP and the shipped Dropbear expects an external `/usr/libexec/sftp-server`. Use the approved SSH shell for file streaming until a transfer protocol is verified on hardware. |
 | Dashboard RAM staging | Passed | The web loader copies the three supported CGI files and HTML to a root-owned RAM tree, sets permissions, then generates the per-boot token. BusyBox HTTP remains bound to camera loopback. Port 2223 permits local forwarding after SSH authentication. It also grants the associated operator a root SSH shell. The dashboard token is readable through the authenticated tunnel and is not a separate login credential. |
 | Dashboard CGI token failure | Failed | Both handlers compare against the output of reading the RAM token without first requiring a successful read and a nonempty value. If the token is lost or becomes unreadable, control requests can reach the command path without a valid token. Candidate coverage must confirm the handlers fail closed. |
-| PTZ loader, calibration and bounds | Passed | The loader, motor helper, calibration helper and persistence wrapper are byte-identical. The wrapper restores the saved driver coordinate only with valid ready state, checks position consistency, and marks state uncertain before movement. The core enforces X −800 through +800 and Y −450 through +150, and arrows request 50 steps. Driver counts require physical validation after missed steps, obstruction, stale state or power loss. |
+| PTZ loader, calibration and bounds | Passed | The loader, motor helper, calibration helper and persistence wrapper are byte-identical. The wrapper restores the saved driver coordinate only with valid ready state, checks position consistency, and marks state uncertain before movement. The core enforces X âˆ’800 through +800 and Y âˆ’450 through +150, and arrows request 50 steps. Driver counts require physical validation after missed steps, obstruction, stale state or power loss. |
 | PTZ preset writes | Failed | Moving the preset directory from RAM to FAT32 enables reboot persistence, but the script ignores directory creation and file-write errors and can announce a successful save even when storage fails. FAT32 also makes names case-insensitive. |
 | PTZ and GPIO handlers | Passed | The only published handler edits move the token lookup to RAM. Command dispatch, PTZ lock and stop handling, GPIO status and two-second lighting pulses retain the baseline behavior. The token error path is tracked above. |
-| Dashboard presentation | Passed | Only the preview label and sensor specification changed. The JavaScript and backend are byte-identical. 640×360 is the MJPEG preview size. 1280×720 at 30 FPS refers to the sensor and remains a hardware qualification step. |
+| Dashboard presentation | Passed | Only the preview label and sensor specification changed. The JavaScript and backend are byte-identical. 640Ã—360 is the MJPEG preview size. 1280Ã—720 at 30 FPS refers to the sensor and remains a hardware qualification step. |
+
+## v0.1.1-alpha candidate verification
+
+Repairs are on the [separate qualification branch](https://github.com/FlowStitch/OpenV821/tree/qualification/v0.1.1-alpha). Seven tests passed under WSL, including three archive and reconstruction tests and four runtime tests using isolated shell fixtures.
+
+| Candidate check | Result | Offline coverage |
+| --- | --- | --- |
+| ISP provenance | Passed | The fixtures separately exercised patched, stock fallback, both ISP loads failing, sensor load failure, and video-engine load failure. The startup records ISP and video-engine outcomes separately in `/tmp/v821-module-status`. |
+| Legacy SCP helper | Passed | The fixture confirmed the helper is copied with executable permissions. Standard SCP and SFTP transfers on the stock camera remain unqualified. |
+| RAM staging and authentication | Passed | Two fixture starts generated different tokens. The web daemon requested a loopback bind and the forwarding listener requested port 2223. Both control handlers rejected missing, empty and mismatched tokens, and dispatched valid fixture requests. |
+| PTZ bounds and safe preset writes | Passed | An out-of-range fixture request caused no motor-helper action. A valid preset saved successfully. A directory collision and a simulated replacement failure returned errors, preserved the prior preset, and left no temporary file. |
+| Stock applets for candidate changes | Passed | The stock filesystem also supplies `mktemp`. The tested shell uses POSIX constructs and standard BusyBox options. Actual execution on this camera remains pending. |
+| Candidate physical checks | Not tested | The public v0.1.0-alpha and the v0.1.1-alpha candidate have separate offline results. Neither has new hardware qualification from this audit. |
 
 ## Physical test matrix
 
@@ -39,8 +52,8 @@ The bench record for the old development setup is reference evidence. Entries be
 | 2 | Key-only shell SSH on port 2222 | Not tested |
 | 3 | Dashboard tunnel through port 2223 and loopback-only HTTP | Not tested |
 | 4 | Patched sensor and ISP actually load with positive provenance | Not tested |
-| 5 | Measure 1280×720 sensor operation at 30 FPS | Not tested |
-| 6 | Decode live 640×360 MJPEG frames | Not tested |
+| 5 | Measure 1280Ã—720 sensor operation at 30 FPS | Not tested |
+| 6 | Decode live 640Ã—360 MJPEG frames | Not tested |
 | 7 | Automatic exposure and gain under changing light | Requires physical verification |
 | 8 | Automatic white balance on reference scenes | Requires physical verification |
 | 9 | Manual red/blue and range controls | Requires physical verification |
@@ -339,7 +352,7 @@ The reference Wi-Fi values in the first diff are redacted. No executable binarie
  <main>
  <section class="panel">
  <h2>Camera Preview</h2>
-+<p>640 × 360 software MJPEG</p>
++<p>640 Ã— 360 software MJPEG</p>
  <div class="video" style="display:block;overflow:hidden">
  <img id="preview" alt="Camera preview" style="width:100%;height:100%;object-fit:contain">
  </div>
