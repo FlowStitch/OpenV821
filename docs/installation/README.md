@@ -6,7 +6,7 @@ Use a Q602S1A with the matching stock Q302S1A_V821B firmware and its intact SD s
 
 ## Prepare the release
 
-1. Download the [release ZIP](https://github.com/FlowStitch/OpenV821/releases/download/v0.1.0-alpha/allwinner-v821-sd-v0.1.0-alpha.zip) and companion [SHA-256 checksum](https://github.com/FlowStitch/OpenV821/releases/download/v0.1.0-alpha/allwinner-v821-sd-v0.1.0-alpha.zip.sha256). On Linux or WSL, run `sha256sum -c allwinner-v821-sd-v0.1.0-alpha.zip.sha256` in the download folder. On Windows, run `Get-FileHash -Algorithm SHA256 .\allwinner-v821-sd-v0.1.0-alpha.zip` and compare the full digest with the checksum file.
+1. Download the [release ZIP](https://github.com/FlowStitch/OpenV821/releases/download/v0.1.1-alpha/allwinner-v821-sd-v0.1.1-alpha.zip) and companion [SHA-256 checksum](https://github.com/FlowStitch/OpenV821/releases/download/v0.1.1-alpha/allwinner-v821-sd-v0.1.1-alpha.zip.sha256). On Linux or WSL, run `sha256sum -c allwinner-v821-sd-v0.1.1-alpha.zip.sha256` in the download folder. On Windows, run `Get-FileHash -Algorithm SHA256 .\allwinner-v821-sd-v0.1.1-alpha.zip` and compare the full digest with the checksum file.
 2. Extract the ZIP to a working directory. On Linux, verify all unpacked files from that directory with `sha256sum -c SHA256SUMS`.
 3. Prepare the two kernel modules locally. The package contains the patch data and preparation tool. Use either your own matching 8 MiB SPI read with `unsquashfs` from squashfs-tools, or your matching stock files `/system/ko/sp1405_mipi.ko` and `/system/ko/vin_v4l2.ko` retrieved from an existing authorized service session. A known-good private SD card with the exact matching patched modules can also supply those files after checking both SHA-256 hashes in [modules.json](../../firmware/patches/modules.json). If you have no matching owner source, stop and keep running your existing setup.
 4. Copy the contents of the extracted `sd-card/` directory to the root of the FAT32 card. Copy the two files from `local-modules/` to `FastIoT_factoryTest/` on the card. Keep the archive, documentation, and source code on your workstation.
@@ -22,7 +22,7 @@ The stock image command reads two files from the matching SquashFS partition. Bo
 
 ## Provision the card
 
-1. In the card's `FastIoT_factoryTest/` directory, create `wifi-ssid` and `wifi-passphrase` from the [Wi-Fi templates](../../firmware/configuration). Use one literal value per file, plain UTF-8 without BOM, and no quotes. Use an SSID up to 32 bytes and an 8–63 byte WPA2 passphrase. Retain these files only in private local storage.
+1. In the card's `FastIoT_factoryTest/` directory, create `wifi-ssid` and `wifi-passphrase` from the [Wi-Fi templates](../../firmware/configuration). Use one literal value per file, plain UTF-8 without BOM, and no quotes. Use an SSID up to 32 bytes and an 8â€“63 byte WPA2 passphrase. Retain these files only in private local storage.
 2. Generate an operator key with `ssh-keygen -t ed25519 -f ~/.ssh/v821_ed25519` and set a key passphrase. In Windows PowerShell, use `ssh-keygen -t ed25519 -f "$env:USERPROFILE\.ssh\v821_ed25519"`. Copy the contents of the resulting `.pub` file to `authorized_keys` at the card root. The private key stays on your computer.
 3. Verify that the card has this layout. The camera generates the host key and PTZ state after provisioning and calibration.
 
@@ -50,7 +50,7 @@ SD root/
 
 ## Connect
 
-Replace `CAMERA_IP` with the camera’s lease. Verify the SSH host fingerprint against the camera's serial startup output if available. On first boot the camera creates a unique host key, shared between its two SSH listeners. If a later connection reports a changed key, establish why before accepting it.
+Replace `CAMERA_IP` with the cameraâ€™s lease. Verify the SSH host fingerprint against the camera's serial startup output if available. On first boot the camera creates a unique host key, shared between its two SSH listeners. If a later connection reports a changed key, establish why before accepting it.
 
 **Linux or WSL**
 
@@ -67,3 +67,13 @@ ssh -i "$env:USERPROFILE\.ssh\v821_ed25519" -p 2223 -N -o ExitOnForwardFailure=y
 ```
 
 Keep the forwarding connection open and visit [the forwarded dashboard](http://127.0.0.1:8080/). If workstation port 8080 is busy, change the first port after `-L` to a free local port such as 18080. Keep its bind address on loopback. The dashboard endpoint uses HTTP inside the SSH tunnel.
+
+## Transfer a file over the SSH shell
+
+Use the authorized shell listener for file streaming. On Linux or WSL, this example reads the module status into a local file from a v0.1.1-alpha candidate:
+
+```sh
+ssh -i ~/.ssh/v821_ed25519 -p 2222 root@CAMERA_IP 'cat /tmp/v821-module-status' > module-status.txt
+```
+
+The candidate stages the legacy helper at `/tmp/scp`. The stock remote command PATH does not resolve that location automatically, and the stock image lacks an SFTP server. Use the shell stream for transfers instead of relying on client SCP modes.

@@ -4,14 +4,16 @@ An independent, experimental, cloud-free camera platform for low-cost Allwinner 
 
 ## Get the SD development preview
 
-Download the [SD deployment ZIP](https://github.com/FlowStitch/OpenV821/releases/download/v0.1.0-alpha/allwinner-v821-sd-v0.1.0-alpha.zip) and [SHA-256 checksum](https://github.com/FlowStitch/OpenV821/releases/download/v0.1.0-alpha/allwinner-v821-sd-v0.1.0-alpha.zip.sha256). The [installation guide](docs/installation/README.md) covers verification, preparation of two kernel modules from your own matching camera firmware, Wi-Fi provisioning, SSH keys, and first boot. The ZIP depends on that stock firmware and the stock SD startup hook.
+The v0.1.1-alpha candidate is pending physical qualification. See the [qualification report](docs/testing/HARDWARE-QUALIFICATION.md).
+
+Download the [SD deployment ZIP](https://github.com/FlowStitch/OpenV821/releases/download/v0.1.1-alpha/allwinner-v821-sd-v0.1.1-alpha.zip) and [SHA-256 checksum](https://github.com/FlowStitch/OpenV821/releases/download/v0.1.1-alpha/allwinner-v821-sd-v0.1.1-alpha.zip.sha256). The [installation guide](docs/installation/README.md) covers verification, preparation of two kernel modules from your own matching camera firmware, Wi-Fi provisioning, SSH keys, and first boot. The ZIP depends on that stock firmware and the stock SD startup hook.
 
 ## Development status
 
 | Area | December 18, 2026 camera baseline |
 | --- | --- |
 | Startup | Independent application startup from SD with the original SPI flash preserved. Key-only SSH and a local dashboard through SSH forwarding. |
-| Capture | SP1405 sensor running at 1280×720 at 30 FPS with a patched sensor driver. The preview captures 640×360 NV12 from `/dev/video4` and encodes software MJPEG. Browser playback rate has no 30 FPS guarantee. |
+| Capture | SP1405 sensor running at 1280Ãƒâ€”720 at 30 FPS with a patched sensor driver. The preview captures 640Ãƒâ€”360 NV12 from `/dev/video4` and encodes software MJPEG. Browser playback rate has no 30 FPS guarantee. |
 | Image controls | Independent automatic exposure and gain, improved exposure response, experimental software automatic white balance, and manual red/blue balance. Defaults are expanded luminance, red/blue offsets of zero, and automatic exposure, gain, and white balance on. |
 | PTZ | Independent motor control with simultaneous pan and tilt, 50-step dashboard moves, calibrated limits, center and level calibration, saved position, and presets. |
 | Lighting | White and IR LED tests. Mechanical IR-cut switching and automatic day/night are on the roadmap. |
@@ -37,6 +39,6 @@ The early capture illustrates the development pipeline. Its settings and cadence
 - [Update, back up or recover the SD installation](docs/recovery/README.md)
 - [Diagnose startup, Wi-Fi, video and control issues](docs/troubleshooting/README.md)
 - [Build userspace components and the SD ZIP](docs/installation/BUILDING.md)
-- [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-party notices](third-party/README.md)
+- [Roadmap](ROADMAP.md) Ã‚Â· [Changelog](CHANGELOG.md) Ã‚Â· [Contributing](CONTRIBUTING.md) Ã‚Â· [Security](SECURITY.md) Ã‚Â· [Third-party notices](third-party/README.md)
 
 Keep the camera on a trusted, isolated Wi-Fi network. Firmware coverage currently centers on one camera revision. The current release has no native H.264 or RTSP/RTSPS stream, ONVIF support, audio, motion detection, or recording. It is intended for development use.

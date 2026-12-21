@@ -20,8 +20,8 @@ PASSPHRASE=$(tr -d '\r' < "$DEV/wifi-passphrase") || fail wifi_passphrase
     [ "$SSID" != REPLACE_WITH_YOUR_SSID ] &&
     [ "$PASSPHRASE" != REPLACE_WITH_YOUR_WIFI_PASSPHRASE ] || fail wifi_configuration
 
-cp "$SD/dropbear" "$SD/dropbearkey" /tmp/ || fail ssh_binaries
-chmod 700 /tmp/dropbear /tmp/dropbearkey || fail ssh_permissions
+cp "$SD/dropbear" "$SD/dropbearkey" "$SD/scp" /tmp/ || fail ssh_binaries
+chmod 700 /tmp/dropbear /tmp/dropbearkey /tmp/scp || fail ssh_permissions
 mount -t tmpfs -o mode=0700 tmpfs /root || fail root_mount
 mkdir -p /root/.ssh /var/run /dev/pts || fail ssh_directories
 chmod 700 /root/.ssh || fail ssh_permissions
@@ -56,14 +56,25 @@ ip route del default 2>/dev/null
 echo "V821 SSH: $IP:2222 and dashboard tunnel: $IP:2223"
 /tmp/dropbearkey -y -f /tmp/ssh_host_ed25519_key || fail host_key_fingerprint
 
+ISP_MODE=unavailable
+VIDEO_MODE=unavailable
 if rmmod sunxi_ve && rmmod vin_v4l2 && rmmod sp1405_mipi &&
-    insmod "$DEV/sp1405_mipi_30fps.ko" &&
-    { insmod "$DEV/vin_v4l2-wb.ko" || insmod /system/ko/vin_v4l2.ko; } &&
-    insmod /system/ko/sunxi-ve.ko; then
-    echo "V821 camera modules loaded"
-else
-    echo "V821 camera module load failed. SSH remains available."
+    insmod "$DEV/sp1405_mipi_30fps.ko"; then
+    if insmod "$DEV/vin_v4l2-wb.ko"; then
+        ISP_MODE=patched
+    elif insmod /system/ko/vin_v4l2.ko; then
+        ISP_MODE=stock-fallback
+    fi
+    if [ "$ISP_MODE" != unavailable ] && insmod /system/ko/sunxi-ve.ko; then
+        VIDEO_MODE=loaded
+    fi
 fi
+printf 'isp=%s
+video_engine=%s
+' "$ISP_MODE" "$VIDEO_MODE" > /tmp/v821-module-status ||
+    echo "V821 could not record module status"
+printf 'V821 ISP: %s; video engine: %s
+' "$ISP_MODE" "$VIDEO_MODE"
 sh "$DEV/tools/ptz-load.sh" || echo "PTZ needs calibration or inspection"
 sh "$DEV/tools/web-load.sh" "$IP" || echo "Dashboard startup failed"
 

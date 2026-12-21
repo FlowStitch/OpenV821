@@ -5,10 +5,12 @@ printf 'Content-Type: text/plain\r\nCache-Control: no-store\r\n\r\n'
 [ "$REQUEST_METHOD" = POST ] || exit 1
 [ "${CONTENT_LENGTH:-0}" -le 256 ] 2>/dev/null || exit 1
 
-read -r TOKEN
-read -r CMD
+EXPECTED_TOKEN=$(cat /tmp/v821-www/token.txt) || exit 1
+[ -n "$EXPECTED_TOKEN" ] || exit 1
+IFS= read -r TOKEN || exit 1
+IFS= read -r CMD || exit 1
 
-[ "$TOKEN" = "$(cat /tmp/v821-www/token.txt)" ] || exit 1
+[ "$TOKEN" = "$EXPECTED_TOKEN" ] || exit 1
 
 case "$CMD" in
     status)
