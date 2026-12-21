@@ -17,9 +17,9 @@ The local checkout was clean and all three branch heads matched their upstream r
 | Baseline protection and tracking | `development/sprint-tracking` | RESEARCH COMPLETE | Starting refs and camera restrictions recorded. |
 | AP provisioning | `development/network-provisioning` | PARTIALLY IMPLEMENTED | cca4321. Five transition tests plus three release regressions passed under WSL. Vendor AP and DHCP are present in stock artifacts. Backend radio, isolation, and browser provisioning await supervision. |
 | Native preparation and compatibility registry | `development/native-module-preparation` | IMPLEMENTED, HARDWARE QUALIFICATION PENDING | afde8ab. Eight WSL tests passed. Host and RV32 QEMU fixture produced the exact private reference pair. Production static RV32 utility and BusyBox applet cross-built. |
-| Browser installer and updates | `development/on-camera-installer` | NOT STARTED | Depends on bounded bootstrap interfaces and SD state recovery. |
+| Browser installer and updates | `development/on-camera-installer` | PARTIALLY IMPLEMENTED | 3db294e. Fourteen WSL tests passed. Loopback fixture enforces signed manifests, browser authorization, safe staging, interrupted journal fallback, and rollback. Device CGI and live adapters remain open. |
 | Diagnostics | `development/diagnostics` | NOT STARTED | Need explicit export scope, consent, and private handling. |
-| Image orientation and PTZ direction | `development/image-orientation` | NOT STARTED | Software NV12 is the fallback if hardware controls lack evidence. |
+| Image orientation and PTZ direction | `development/image-orientation` | IMPLEMENTED, HARDWARE QUALIFICATION PENDING | 1def001. Eleven WSL tests and a decoded RV32 JPEG fixture under QEMU passed. Private overlay checksums verified. |
 | Color calibration | `development/color-calibration` | NOT STARTED | Algorithm testing can use synthetic fixtures. |
 | Resources and monitoring | `development/monitoring` | NOT STARTED | Use saved inputs and offline fixtures. |
 | H.264 and RTSP | `research/hardware-video-encoding` | NOT STARTED | Review existing ABI and library evidence. |
