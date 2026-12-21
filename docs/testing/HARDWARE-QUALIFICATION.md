@@ -1,6 +1,6 @@
 # Hardware qualification for OpenV821 v0.1.0-alpha
 
-The **offline audit failed** the ISP fallback reporting, SCP packaging, dashboard fail-closed and SD preset-write checks. **Physical qualification is pending.** The published v0.1.0-alpha remains the historical release. The original 40-file Camera-1 backup retained its original hashes. No card was formatted or written, and this audit has performed no camera or SPI writes.
+The **offline audit failed** the ISP fallback reporting, SCP packaging, dashboard fail-closed and SD preset-write checks. **Physical qualification is pending.** The published v0.1.0-alpha remains the historical release. The original 40-file Camera-1 backup retained its original hashes. After operator approval, a separate 31.9 GB removable card was quick-formatted FAT32 and provisioned for Camera-1. The original working SD card and SPI flash remained untouched.
 
 ## Reference and method
 
@@ -8,7 +8,7 @@ The **offline audit failed** the ISP fallback reporting, SCP packaging, dashboar
 - The [published release](https://github.com/FlowStitch/OpenV821/releases/tag/v0.1.0-alpha) ZIP downloaded anonymously. Its published and calculated SHA-256 are both `e1ae6394e82812110967044c0c50ef114b8bed957ff2cc636f0f74596f90b011`. Every member listed in its `SHA256SUMS` matched.
 - The reference was the Camera-1 known-good December 18, 2026 SD backup, including host filesystem metadata (40 files, 5,869,392 bytes).
 - Both patched modules were reconstructed with the downloaded release tool from Camera-1's matching owner-held stock image and compared against the backup with `cmp`.
-- The private test tree was assembled from the downloaded ZIP, and every shipped SD file was compared again after staging. The only additions are the two checked modules and locally provisioned Wi-Fi files, operator public-key list, and Camera-1 host key. The existing host key parsed under the shipped Dropbearkey in RV32 QEMU. The stored calibration and presets were retained separately pending a check of physical alignment. A different camera needs its own host key and calibration.
+- The private test tree was assembled from the downloaded ZIP, and every shipped SD file was compared again after staging. The only additions are the two checked modules and locally provisioned Wi-Fi files, operator public-key list, and Camera-1 host key. The existing host key parsed under the shipped Dropbearkey in RV32 QEMU. The stored calibration and presets were retained separately pending a check of physical alignment. A different camera needs its own host key and calibration. All 23 files copied to the FAT32 spare matched the staged files by size and SHA-256.
 
 ## Offline findings
 
