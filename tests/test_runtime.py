@@ -129,8 +129,11 @@ fi
         self.mock(f"{dev}/tools/v821-httpd", 'printf "%s\n" "$*" >> "$TRACE"')
         self.mock("tmp/dropbear", 'printf "%s\n" "$*" >> "$TRACE"')
         self.put(f"{dev}/www/index.html", "fixture dashboard")
-        for name in ("ptz", "gpio", "mjpeg"):
+        for name in ("ptz", "gpio", "mjpeg", "device"):
             self.mock(f"{dev}/www/cgi-bin/{name}", "exit 0")
+        assets = ("api.js", "capabilities.json", "components.js", "console.css", "console.js", "icons.svg", "theme.css")
+        for name in assets:
+            self.put(f"{dev}/www/ui/{name}", "fixture asset")
         script = self.script("tools/web-load.sh")
         for _ in range(2):
             result = self.run_script(script, "192.0.2.7")
@@ -143,12 +146,35 @@ fi
             else:
                 self.assertNotEqual(token, original)
         self.assertTrue((web / "index.html").is_file())
+        self.assertEqual({item.name for item in (web / "ui").iterdir()}, set(assets))
         self.assertFalse((self.root / f"{dev}/www/token.txt").exists())
-        for name in ("ptz", "gpio", "mjpeg"):
+        for name in ("ptz", "gpio", "mjpeg", "device"):
             self.assertEqual((web / f"cgi-bin/{name}").stat().st_mode & 0o777, 0o700)
         trace = (self.root / "trace").read_text()
         self.assertIn(f"-p 127.0.0.1:8080 -h {web}", trace)
+        self.assertIn(f"-c {self.root}/tmp/v821-httpd.conf", trace)
+        self.assertEqual((self.root / "tmp/v821-httpd.conf").read_text(), ".json:application/json\n")
         self.assertNotIn("2223", trace)
+
+    def test_device_telemetry_requires_post_token_and_status_command(self):
+        script = self.script("www/cgi-bin/device")
+        self.put("tmp/v821-www/token.txt", "fixture-token\n")
+        valid = {"REQUEST_METHOD": "POST", "CONTENT_LENGTH": "21"}
+        for environment, body, error in (
+            ({"REQUEST_METHOD": "GET"}, None, "405"),
+            (valid, "wrong-token\nstatus\n", "403"),
+            (valid, "fixture-token\nwrong\n", "403"),
+            (valid | {"CONTENT_LENGTH": "257"}, "fixture-token\nstatus\n", "403"),
+        ):
+            with self.subTest(environment=environment, body=body):
+                result = self.run_script(script, env=environment, body=body)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(f"Status: {error}", result.stdout)
+                self.assertNotIn("memory_kib=", result.stdout)
+        result = self.run_script(script, env=valid, body="fixture-token\nstatus\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertRegex(result.stdout, r"memory_kib=\d+")
+        self.assertNotIn("fixture-token", result.stdout)
 
     def test_cgi_requires_a_readable_nonempty_token(self):
         self.mock("tmp/v821-ptzctl", 'printf "motion stub called\n" >> "$TRACE"')

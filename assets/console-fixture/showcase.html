@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OpenV821 Component Showcase</title>
+<link rel="stylesheet" href="/ui/theme.css"><link rel="stylesheet" href="/showcase.css">
+<script defer src="/ui/components.js"></script><script defer src="/showcase.js"></script>
+</head>
+<body>
+<a class="skip" href="#components">Skip to components</a>
+<header class="show-top"><a href="/" class="show-brand"><span data-icon="logo"></span> OpenV821</a><label class="row"><span>Appearance</span><select data-theme-select><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label></header>
+<main id="components">
+  <header class="show-title"><div><h1>Component showcase</h1><p>Review the controls and states used by the camera console and setup fixture.</p></div><span class="pill fixture">Synthetic fixtures</span></header>
+  <nav class="row tabs" aria-label="Component examples">
+    <button class="button secondary" type="button" data-tab="controls" aria-pressed="true">Controls</button>
+    <button class="button secondary" type="button" data-tab="setup" aria-pressed="false">Setup states</button>
+    <button class="button secondary" type="button" data-tab="diagnostic-export" aria-pressed="false">Diagnostics</button>
+    <button class="button secondary" type="button" data-tab="calibration" aria-pressed="false">Color calibration</button>
+  </nav>
+  <div class="show-grid" id="controls">
+    <article class="panel"><div class="panel-head"><h2><span data-icon="sliders"></span> Form controls</h2></div>
+      <form class="panel-body form" id="sample-form"><div class="field"><label for="device">Device name</label><input id="device" value="Workshop camera" maxlength="48" required></div><div class="field"><label for="sensor">Sensor profile</label><select id="sensor"><option>SP1405 fixture</option><option>Unknown sensor fixture</option></select></div><div class="field"><label for="balance">Red balance <output id="balance-value" for="balance">0</output></label><input id="balance" type="range" min="-40" max="40" value="0"></div><label class="switch"><input type="checkbox" checked> Expand color range</label><div class="row wrap"><button type="submit" class="button primary">Validate form</button><button type="button" class="button secondary" id="confirm-button">Preview confirmation</button></div></form>
+    </article>
+    <article class="panel"><div class="panel-head"><h2><span data-icon="pulse"></span> Status indicators</h2></div><div class="panel-body form">
+      <div class="row wrap"><span class="pill" data-tone="ok">Connected</span><span class="pill" data-tone="warn">Capture busy</span><span class="pill" data-tone="error">Offline</span><span class="pill" data-tone="info">Checking</span></div>
+      <div class="notice">A successful configuration write appears here.</div>
+      <div class="notice" data-tone="error">Configuration write failed. Check that the card is writable.</div>
+      <details><summary>Advanced settings</summary><p>Advanced controls remain grouped beneath their feature.</p></details>
+    </div></article>
+  </div>
+  <section id="setup" class="panel" hidden>
+    <header class="panel-head"><div><h2><span data-icon="layers"></span> Installation state preview</h2><p>Setup states are synthetic. Actual staging is available in the separate loopback installer fixture.</p></div></header>
+    <div class="panel-body form"><div class="field"><label for="setup-state">State</label><select id="setup-state"><option value="detect">Checking hardware</option><option value="unsupported">Unsupported firmware</option><option value="writing">Installation in progress</option><option value="failed">Installation failure</option><option value="complete">Completion</option></select></div>
+      <ol class="step-list" id="sample-steps"><li>Welcome</li><li>Hardware detection</li><li>Firmware compatibility</li><li>Network configuration</li><li>Administrator security</li><li>Module preparation</li><li>Installation</li><li>Health verification</li><li>Completion</li></ol>
+      <label for="setup-progress">Synthetic task progress</label><progress id="setup-progress" value="20" max="100">20%</progress><div id="setup-message" class="notice" role="status">Checking the device profile.</div>
+    </div>
+  </section>
+  <section id="diagnostic-export" class="panel" hidden>
+    <header class="panel-head"><div><h2><span data-icon="pulse"></span> Diagnostic export</h2><p>Fixture only. Review scope and consent before generating a package.</p></div></header>
+    <div class="panel-body form"><div class="field"><label for="export-level">Export scope</label><select id="export-level"><option value="1">Level 1 · Sanitized compatibility report</option><option value="2">Level 2 · Extended development package</option><option value="3">Level 3 · Full firmware backup</option></select></div><p id="export-info">Redacted compatibility metadata. Suitable for a compatibility submission.</p><label class="switch"><input id="export-consent" type="checkbox"> I approve this simulated export</label><button class="button secondary" id="export-button" type="button" disabled>Simulate export</button><pre id="export-output" aria-live="polite">No files have been collected.</pre></div>
+  </section>
+  <section id="calibration" class="panel" hidden>
+    <header class="panel-head"><div><h2><span data-icon="sun"></span> Calibration profile browser</h2><p>Synthetic profiles for review. Camera controls are unavailable here.</p></div></header>
+    <div class="panel-body form"><div class="field"><label for="profiles">Fixture profile</label><select id="profiles"><option>Default adaptive white balance</option><option>Workshop test target</option></select></div><dl class="data-list"><dt>Current</dt><dd id="profile-current">Default adaptive white balance</dd><dt>Default</dt><dd>Adaptive white balance</dd><dt>Status</dt><dd>Fixture only</dd><dt>Profile activation</dt><dd>Requires physical qualification</dd></dl><details><summary>Import, rollback, and comparison</summary><p>These actions will become available after a compatible device reports support for calibrated profiles.</p></details></div>
+  </section>
+  <div id="show-message" class="notice" role="status" hidden></div>
+</main>
+<dialog id="sample-dialog"><h2>Apply fixture settings?</h2><p>This only demonstrates a confirmation dialog.</p><form method="dialog" class="row wrap"><button class="button primary" value="confirm">Confirm</button><button class="button secondary" value="cancel">Cancel</button></form></dialog>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "name": "Local camera",
+  "version": "Development · v0.1.1-alpha base",
+  "supported": true,
+  "width": 640,
+  "height": 360,
+  "features": {
+    "stream": true,
+    "imaging": true,
+    "ptz": true,
+    "presets": true,
+    "calibration": true,
+    "illumination": true,
+    "telemetry": true,
+    "orientation": false
+  }
+}

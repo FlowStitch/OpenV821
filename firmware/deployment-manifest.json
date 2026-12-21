@@ -267,6 +267,40 @@
       "sha256": "87fa9eed5e49e8402e58c0457471e0c4f2f5ae5b350f0a8cdcf5bd532f6c4794"
     }
   ],
+  "sd_assets": [
+    {
+      "path": "FastIoT_factoryTest/www/cgi-bin/device",
+      "mode": "0755"
+    },
+    {
+      "path": "FastIoT_factoryTest/www/ui/api.js",
+      "mode": "0644"
+    },
+    {
+      "path": "FastIoT_factoryTest/www/ui/capabilities.json",
+      "mode": "0644"
+    },
+    {
+      "path": "FastIoT_factoryTest/www/ui/components.js",
+      "mode": "0644"
+    },
+    {
+      "path": "FastIoT_factoryTest/www/ui/console.css",
+      "mode": "0644"
+    },
+    {
+      "path": "FastIoT_factoryTest/www/ui/console.js",
+      "mode": "0644"
+    },
+    {
+      "path": "FastIoT_factoryTest/www/ui/icons.svg",
+      "mode": "0644"
+    },
+    {
+      "path": "FastIoT_factoryTest/www/ui/theme.css",
+      "mode": "0644"
+    }
+  ],
   "per_camera_inputs": [
     "FastIoT_factoryTest/wifi-ssid",
     "FastIoT_factoryTest/wifi-passphrase"
@@ -285,9 +319,11 @@
     "docs/installation/BUILDING.md",
     "docs/installation/README.md",
     "docs/operation/README.md",
+    "docs/operation/DESIGN-SYSTEM.md",
     "docs/recovery/README.md",
     "docs/research/BASELINE.md",
     "docs/testing/HARDWARE-QUALIFICATION.md",
+    "docs/testing/NEXT-DEVELOPMENT-CYCLE.md",
     "docs/testing/QUALIFICATION-V0.1.1-ALPHA-2026-12-21.md",
     "docs/testing/STABILITY-2026-12-20.md",
     "docs/troubleshooting/README.md",

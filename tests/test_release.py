@@ -33,6 +33,8 @@ class ReleaseTest(unittest.TestCase):
             if item["status"] == "included"
         }
 
+        sd_members.update(f"sd-card/{item['path']}" for item in manifest.get("sd_assets", []))
+
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
             first = self.build(folder / "one")

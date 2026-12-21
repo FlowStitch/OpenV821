@@ -33,6 +33,11 @@ def archive_entries(manifest, modules):
         if "sha256" in row and digest(data) != row["sha256"]:
             raise ValueError(f"SHA-256 mismatch: {name}")
         entries[f"sd-card/{name}"] = (data, row["mode"])
+    for row in manifest.get("sd_assets", []):
+        name = row["path"]
+        if f"sd-card/{name}" in entries:
+            raise ValueError(f"Duplicate SD member: {name}")
+        entries[f"sd-card/{name}"] = (read_file(ROOT / SD / name), row["mode"])
     for name in manifest["support_files"]:
         entries[name] = (read_file(ROOT / name), "0644")
 

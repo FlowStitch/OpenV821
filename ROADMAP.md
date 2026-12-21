@@ -18,3 +18,7 @@
 16. Hardware revision compatibility
 17. Optional independent flash-based firmware
 18. Web-based updates and recovery
+
+## Development cycle after v0.1.1-alpha
+
+Review the [independent development tracks and qualification gates](docs/testing/NEXT-DEVELOPMENT-CYCLE.md).

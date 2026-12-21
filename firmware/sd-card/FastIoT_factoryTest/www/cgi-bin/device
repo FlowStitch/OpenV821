@@ -1,0 +1,45 @@
+#!/bin/sh
+[ "$REQUEST_METHOD" = POST ] || {
+    printf 'Status: 405 Method Not Allowed\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\n\r\n'
+    exit 1
+}
+deny() {
+    printf 'Status: 403 Forbidden\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\n\r\n'
+    exit 1
+}
+case "$CONTENT_LENGTH" in ''|*[!0-9]*) deny ;; esac
+[ "$CONTENT_LENGTH" -le 256 ] 2>/dev/null || deny
+EXPECTED=$(cat /tmp/v821-www/token.txt) || deny
+[ -n "$EXPECTED" ] || deny
+IFS= read -r TOKEN || deny
+IFS= read -r COMMAND || deny
+[ "$TOKEN" = "$EXPECTED" ] && [ "$COMMAND" = status ] || deny
+printf 'Content-Type: text/plain\r\nCache-Control: no-store\r\n\r\n'
+
+while read -r FIELD VALUE REST; do
+    case "$FIELD" in
+        MemAvailable:) printf 'memory_kib=%s\n' "$VALUE" ;;
+        MemTotal:) printf 'total_kib=%s\n' "$VALUE" ;;
+    esac
+done < /proc/meminfo
+read -r UPTIME REST < /proc/uptime && printf 'uptime_s=%s\n' "${UPTIME%%.*}"
+if [ -r /tmp/v821-module-status ]; then
+    while IFS= read -r STATUS; do
+        case "$STATUS" in
+            isp=patched|isp=stock-fallback|isp=unavailable|video_engine=loaded|video_engine=unavailable)
+                printf '%s\n' "$STATUS" ;;
+        esac
+    done < /tmp/v821-module-status
+fi
+if grep -q '^sp1405_mipi ' /proc/modules; then
+    printf 'sensor=loaded\n'
+fi
+ADDRESS=$(ifconfig wlan0 2>/dev/null | sed -n 's/.*inet addr:\([0-9.]*\).*/\1/p')
+[ -z "$ADDRESS" ] || printf 'address=%s\n' "$ADDRESS"
+if df -Pk /media >/dev/null 2>&1; then
+    df -Pk /media 2>/dev/null | while read -r FS BLOCKS USED FREE CAPACITY MOUNT; do
+        case "$FREE" in ''|*[!0-9]*) continue ;; esac
+        [ "$MOUNT" = /media ] && printf 'storage_free_kib=%s\n' "$FREE"
+    done
+fi
+exit 0
