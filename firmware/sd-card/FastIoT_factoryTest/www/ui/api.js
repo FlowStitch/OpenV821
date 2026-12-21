@@ -8,9 +8,9 @@ window.CameraApi = (() => {
   const gpioCommand = /^(status|ir-test|white-test)$/;
   let token = null;
 
-  async function request(url, options = {}) {
+  async function request(url, options = {}, timeout = 8000) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
+    const timer = setTimeout(() => controller.abort(), timeout);
     try {
       const response = await fetch(url, {cache: "no-store", credentials: "same-origin", signal: controller.signal, ...options});
       if (!response.ok) throw new Error("Request failed (HTTP " + response.status + ").");
@@ -51,7 +51,10 @@ window.CameraApi = (() => {
       (endpoint === "gpio" && gpioCommand.test(action)) || (endpoint === "device" && action === "status");
     if (!allowed) throw new Error("Unsupported camera command.");
     if (token === null) throw new Error("Session unavailable. Refresh status to reconnect.");
-    const result = await request("/cgi-bin/" + endpoint, {method: "POST", body: token + "\n" + action + "\n"});
+    // Homing and recalling distant presets can take many 100-step motor operations.
+    const longMovement = endpoint === "ptz" && (action === "home" || arg[0] === "recall");
+    const result = await request("/cgi-bin/" + endpoint, {method: "POST", body: token + "\n" + action + "\n"},
+      longMovement ? 95000 : 8000);
     const reply = result.trim().slice(0, 4096);
     // BusyBox may return HTTP 200 when a CGI reports failure in its text body.
     if (!reply && action !== "presets") throw new Error("The camera did not accept the request. Refresh status to reconnect.");

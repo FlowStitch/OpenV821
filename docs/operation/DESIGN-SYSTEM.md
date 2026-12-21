@@ -23,8 +23,16 @@ The preview server only listens on loopback. It never calls a camera.
 
 The Workshop fixture image is an original generated scene and is only served
 by the workstation fixture. The asset is excluded from SD runtime packages.
-Its prompt requested a wide high-wall view of a fictional empty workshop at
-dusk, with an industrial roller door, a workbench and cool window light.
+The built-in image generation prompt was:
+
+> Photorealistic static high-wall security camera view into an empty modern
+> industrial workshop at dusk: wide-angle slightly downward, a large dark
+> graphite framed warehouse roller door centered, organized workbench and tool
+> wall to the left, industrial shelving and a glazed side door to the right.
+> Cool blue natural light from upper windows and a subtle warm work light on
+> one side; readable midtones and authentic muted security camera color.
+> Wide 16:9 horizontal composition. No people, no written text, no timestamps,
+> no logos, no user interface, no watermarks. An original fictional place.
 
 ## Components and integration
 
@@ -59,7 +67,7 @@ The console does not poll status in the background or silently retry
 configuration writes. Restore the SSH tunnel, then use Refresh status and
 Start preview after a network interruption.
 
-The initial shell is 53,173 bytes (51.9 KiB) uncompressed, including
+The initial shell is 53,364 bytes (52.1 KiB) uncompressed, including
 HTML, CSS, JavaScript, profile JSON and SVG. The fixture image is separate.
 
 ## Regression checks

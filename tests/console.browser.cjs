@@ -171,6 +171,7 @@ test("responsive viewports fit without horizontal overflow and save review scree
     const page = await browser.newPage({viewport:{width,height}});
     await page.goto(origin);
     await text(page,"#stream-status","Fixture");
+    assert.equal(await page.locator("#video-spec").textContent(),"640 \u00d7 360 \u00b7 MJPEG");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true,
       width + "px viewport must fit");
     if (width < 832) {

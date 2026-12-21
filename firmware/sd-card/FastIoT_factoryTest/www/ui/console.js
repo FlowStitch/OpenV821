@@ -7,7 +7,7 @@
     live: ["Live view", "Live view", "Monitor the feed and operate the camera."],
     imaging: ["Imaging", "Imaging", "Adjust the video preview and supported imaging features."],
     diagnostics: ["Diagnostics", "Diagnostics", "Inspect a snapshot of the available device information."],
-    system: ["System", "System", "Manage this browserÃ¢â‚¬â„¢s console preferences."]
+    system: ["System", "System", "Manage this browser\u2019s console preferences."]
   };
   const state = {route: "", profile: null, session: false, polling: false, working: false, stopping: false, video: "paused"};
   const shell = document.querySelector(".shell");
@@ -41,7 +41,7 @@
     $("device-name").textContent = state.profile?.name || "Local camera";
     $("device-version").textContent = state.profile?.version || "Unavailable";
     const dimensions = state.profile?.dimensions;
-    $("video-spec").textContent = dimensions ? dimensions.join(" Ãƒâ€” ") + " Ã‚Â· MJPEG" : "Preview format unavailable";
+    $("video-spec").textContent = dimensions ? dimensions.join(" \u00d7 ") + " \u00b7 MJPEG" : "Preview format unavailable";
   }
   function viewing(route) { return route === "overview" || route === "live"; }
   function setRoute(route) {
@@ -139,7 +139,7 @@
       streamStatus("error", busy ? "Capture slot busy. Close the other viewer and try again." :
         "Preview unavailable. Check the tunnel or close other viewers, then retry.", "warn");
     };
-    streamStatus("connecting", reconnect ? "Reconnecting previewÃ¢â‚¬Â¦" : "Opening previewÃ¢â‚¬Â¦", "info");
+    streamStatus("connecting", reconnect ? "Reconnecting preview\u2026" : "Opening preview\u2026", "info");
     streamTimer = setTimeout(() => {
       if (generation !== streamGeneration) return;
       preview.onload = () => {
