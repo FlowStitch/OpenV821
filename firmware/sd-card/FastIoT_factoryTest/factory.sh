@@ -43,17 +43,20 @@ wifi -a enable
 wifi -c "$SSID" "$PASSPHRASE"
 unset SSID PASSPHRASE
 
+camera_ip() {
+    ifconfig wlan0 2>/dev/null | sed -n 's/.*inet addr:\([^ ]*\).*/\1/p'
+}
+
 IP=
 i=0
 while [ "$i" -lt 40 ]; do
-    IP=$(ifconfig wlan0 | sed -n 's/.*inet addr:\([^ ]*\).*/\1/p')
+    IP=$(camera_ip)
     [ -n "$IP" ] && break
     i=$((i+1))
     sleep 1
 done
 [ -n "$IP" ] || fail wifi_connection
 ip route del default 2>/dev/null
-echo "V821 SSH: $IP:2222 and dashboard tunnel: $IP:2223"
 /tmp/dropbearkey -y -f /tmp/ssh_host_ed25519_key || fail host_key_fingerprint
 
 ISP_MODE=unavailable
@@ -76,10 +79,52 @@ video_engine=%s
 printf 'V821 ISP: %s; video engine: %s
 ' "$ISP_MODE" "$VIDEO_MODE"
 sh "$DEV/tools/ptz-load.sh" || echo "PTZ needs calibration or inspection"
-sh "$DEV/tools/web-load.sh" "$IP" || echo "Dashboard startup failed"
+WEB_READY=0
+if sh "$DEV/tools/web-load.sh"; then
+    WEB_READY=1
+else
+    echo "Dashboard startup failed"
+fi
+
+BOUND_IP=
+SHELL_PID=
+WEB_PID=
+
+stop_listeners() {
+    for PID in "$SHELL_PID" "$WEB_PID"; do
+        if [ -n "$PID" ]; then
+            kill "$PID" 2>/dev/null || :
+            wait "$PID" 2>/dev/null || :
+        fi
+    done
+    SHELL_PID=
+    WEB_PID=
+}
+trap stop_listeners EXIT
+trap 'exit 0' INT TERM
 
 while :; do
-    /tmp/dropbear -F -s -j -k -r /tmp/ssh_host_ed25519_key \
-        -P /tmp/dropbear.pid -p "$IP:2222"
+    IP=$(camera_ip)
+    if [ "$IP" != "$BOUND_IP" ]; then
+        stop_listeners
+        BOUND_IP=$IP
+        if [ -n "$BOUND_IP" ]; then
+            ip route del default 2>/dev/null
+            echo "V821 Wi-Fi address: $BOUND_IP"
+        fi
+    fi
+    if [ -n "$BOUND_IP" ]; then
+        if [ -z "$SHELL_PID" ] || ! kill -0 "$SHELL_PID" 2>/dev/null; then
+            /tmp/dropbear -F -s -j -k -r /tmp/ssh_host_ed25519_key \
+                -P /tmp/dropbear.pid -p "$BOUND_IP:2222" &
+            SHELL_PID=$!
+        fi
+        if [ "$WEB_READY" = 1 ] &&
+            { [ -z "$WEB_PID" ] || ! kill -0 "$WEB_PID" 2>/dev/null; }; then
+            /tmp/dropbear -F -s -k -r /tmp/ssh_host_ed25519_key \
+                -P /tmp/dropbear-web.pid -p "$BOUND_IP:2223" &
+            WEB_PID=$!
+        fi
+    fi
     sleep 2
 done

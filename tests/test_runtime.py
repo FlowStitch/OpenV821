@@ -54,7 +54,13 @@ class RuntimeTest(unittest.TestCase):
         self.put(f"{dev}/wifi-ssid", "fixture-network\r\n")
         self.put(f"{dev}/wifi-passphrase", "local-fixture-only\r\n")
         self.put("media/authorized_keys", "fixture")
-        self.mock("media/dropbear", 'kill -TERM "$PPID"')
+        self.mock("media/dropbear", """
+printf '%s\n' "$*" >> "$TRACE"
+if [ "${REBIND_FIXTURE:-0}" = 1 ]; then
+    exec /bin/sleep 30
+fi
+kill -TERM "$PPID"
+""")
         self.mock("media/dropbearkey", "exit 0")
         self.mock("media/scp", "exit 0")
         self.mock("bin/ifconfig",
@@ -83,12 +89,40 @@ exit 0""")
         ):
             with self.subTest(scenario=scenario):
                 result = self.run_script(script, env={"SCENARIO": scenario})
-                self.assertEqual(result.returncode, -15, result.stderr)
+                self.assertEqual(result.returncode, 0, result.stderr)
                 isp, video = expected
                 status = (self.root / "tmp/v821-module-status").read_text()
                 self.assertEqual(status, f"isp={isp}\nvideo_engine={video}\n")
                 self.assertIn(f"V821 ISP: {isp}", result.stdout)
                 self.assertEqual((self.root / "tmp/scp").stat().st_mode & 0o777, 0o700)
+
+    def test_ssh_listeners_rebind_after_dhcp_address_change(self):
+        self.startup_fixture()
+        self.mock("bin/ifconfig", r'''
+[ "$1" = wlan0 ] || exit 0
+count=0
+if [ -f "$TRACE.ipcount" ]; then read count < "$TRACE.ipcount"; fi
+count=$((count + 1))
+printf '%s\n' "$count" > "$TRACE.ipcount"
+case "$count" in
+    1|2) printf 'inet addr:192.0.2.7\n' ;;
+    3) ;;
+    *) printf 'inet addr:192.0.2.8\n' ;;
+esac''')
+        self.mock("bin/sleep", r'''
+if grep -q '192.0.2.7:2222' "$TRACE" && grep -q '192.0.2.7:2223' "$TRACE" &&
+    grep -q '192.0.2.8:2222' "$TRACE" && grep -q '192.0.2.8:2223' "$TRACE"; then
+    kill -TERM "$PPID"
+fi
+/bin/sleep .05''')
+        result = self.run_script(self.script("factory.sh"), env={"SCENARIO": "patched", "REBIND_FIXTURE": "1"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        trace = (self.root / "trace").read_text()
+        self.assertIn("-p 192.0.2.7:2222", trace)
+        self.assertIn("-p 192.0.2.7:2223", trace)
+        self.assertIn("-p 192.0.2.8:2222", trace)
+        self.assertIn("-p 192.0.2.8:2223", trace)
+        self.assertNotIn("0.0.0.0", trace)
 
     def test_ram_web_staging_and_token_regeneration(self):
         dev = "media/FastIoT_factoryTest"
@@ -114,7 +148,7 @@ exit 0""")
             self.assertEqual((web / f"cgi-bin/{name}").stat().st_mode & 0o777, 0o700)
         trace = (self.root / "trace").read_text()
         self.assertIn(f"-p 127.0.0.1:8080 -h {web}", trace)
-        self.assertIn("-p 192.0.2.7:2223", trace)
+        self.assertNotIn("2223", trace)
 
     def test_cgi_requires_a_readable_nonempty_token(self):
         self.mock("tmp/v821-ptzctl", 'printf "motion stub called\n" >> "$TRACE"')

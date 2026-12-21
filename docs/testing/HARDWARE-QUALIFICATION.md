@@ -41,6 +41,7 @@ Repairs are on the [separate qualification branch](https://github.com/FlowStitch
 | PTZ bounds and safe preset writes | Passed | An out-of-range fixture request caused no motor-helper action. A valid preset saved successfully. A directory collision and a simulated replacement failure returned errors, preserved the prior preset, and left no temporary file. |
 | Stock applets for candidate changes | Passed | The stock filesystem also supplies `mktemp`. The tested shell uses POSIX constructs and standard BusyBox options. Actual execution on this camera remains pending. |
 | In-flight STOP regression | Passed offline | The native C fixture verified that the owner issued STOP on the same motor descriptor. The shell fixture verified operation-scoped cancellation and preservation of a checked intermediate position. The repaired RV32 helper was rebuilt. Candidate hardware confirmation is pending. |
+| SSH address-change recovery | Passed offline | The fixture removed the initial WLAN address, supplied a different DHCP address, and verified that both SSH listeners rebound explicitly to the new address. The HTTP daemon remains local. Candidate hardware confirmation is pending. |
 | Candidate physical checks | Not tested | The public v0.1.0-alpha and the v0.1.1-alpha candidate have separate offline results. The candidate has yet to run on hardware. Initial v0.1.0-alpha checks appear below. |
 
 ## Physical test matrix

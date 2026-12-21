@@ -6,7 +6,7 @@
       "baseline_bytes": 1834,
       "status": "included",
       "mode": "0755",
-      "note": "Local provisioning, separate module status, and legacy SCP helper restored to RAM."
+      "note": "Local provisioning, separate module status, SCP helper staging, and SSH listeners follow the Wi-Fi DHCP address."
     },
     {
       "path": "FastIoT_factoryTest/factory.sh.before-wb",
@@ -129,7 +129,7 @@
       "baseline_bytes": 430,
       "status": "included",
       "mode": "0755",
-      "note": "CGI files and a per-boot dashboard token are staged in RAM."
+      "note": "CGI files and the per-boot token live in RAM. Factory startup manages both network listeners."
     },
     {
       "path": "FastIoT_factoryTest/v821-fps-720p",
