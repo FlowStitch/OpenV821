@@ -19,6 +19,9 @@ async function status() {
     const data = await api("status");
     csrf = data.csrf;
     delete data.csrf;
+    $("package").replaceChildren(...data.exports.map(name => new Option(name, name)));
+    $("packages").hidden = data.exports.length === 0;
+    delete data.exports;
     $("status").textContent = JSON.stringify(data, null, 2);
     $("actions").hidden = false;
     $("stage").disabled = !data.compatibility.profile || !!data.state.pending;
@@ -68,6 +71,25 @@ $("diagnostics").addEventListener("click", () => report(async () => {
     const link = document.createElement("a");
     link.href = url;
     link.download = "openv821-fixture-status.json";
+    link.click();
+    URL.revokeObjectURL(url);
+}));
+
+
+$("download").addEventListener("click", () => report(async () => {
+    const name = $("package").value;
+    if (!name || !confirm("Download this diagnostic archive? Levels 2 and 3 may contain private firmware data.")) return;
+    const response = await fetch("/api/download", {
+        method: "POST", cache: "no-store",
+        headers: {Authorization: "Bearer " + code, "Content-Type": "application/json",
+                  "X-OpenV821-CSRF": csrf},
+        body: JSON.stringify({filename: name, approve: true})
+    });
+    if (!response.ok) throw new Error((await response.json()).error);
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
     link.click();
     URL.revokeObjectURL(url);
 }));

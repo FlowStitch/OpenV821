@@ -114,7 +114,14 @@ class InstallerFixtureTest(unittest.TestCase):
         self.assertEqual(list(self.sd.glob("runtime-*")), [])
 
     def test_http_requires_host_auth_origin_csrf_and_approval(self):
-        server = SetupServer(0, self.installer, {"state": "known-unqualified", "profile": PROFILE})
+        diagnostics = self.root / "diagnostics"
+        diagnostics.mkdir()
+        names = [f"openv821-level{level}-fixture1.zip" for level in (1, 2, 3)]
+        for level, name in enumerate(names, 1):
+            with ZipFile(diagnostics / name, "w") as archive:
+                archive.writestr("manifest.json", json.dumps({"level": level}))
+        server = SetupServer(0, self.installer, {"state": "known-unqualified", "profile": PROFILE},
+                             diagnostics)
         worker = Thread(target=server.serve_forever, daemon=True)
         worker.start()
         self.addCleanup(server.server_close)
@@ -136,10 +143,19 @@ class InstallerFixtureTest(unittest.TestCase):
         status, body = call("GET", "/api/status", **auth)
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)["csrf"], server.csrf)
+        self.assertEqual(json.loads(body)["exports"], names)
         action = auth | {"Content-Type": "application/json", "Origin": server.origin}
         self.assertEqual(call("POST", "/api/stage", b'{"approve":true}', **action)[0], 403)
         action["X-OpenV821-CSRF"] = server.csrf
         self.assertEqual(call("POST", "/api/stage", b"{}", **action)[0], 400)
+        for name in names:
+            body = json_bytes({"filename": name, "approve": True})
+            self.assertEqual(call("POST", "/api/download", body, **action),
+                             (200, (diagnostics / name).read_bytes()))
+        self.assertEqual(call("POST", "/api/download", json_bytes({
+            "filename": names[0], "approve": False}), **action)[0], 400)
+        self.assertEqual(call("POST", "/api/download", json_bytes({
+            "filename": "../" + names[0], "approve": True}), **action)[0], 400)
         self.assertEqual(call("POST", "/api/stage", b"x" * 4097, **action)[0], 413)
         self.assertEqual(list(self.sd.glob("runtime-*")), [])
         self.build()

@@ -8,7 +8,10 @@ import http.server
 import json
 import os
 from pathlib import Path
+import re
 import secrets
+import shutil
+import stat
 import subprocess
 import tempfile
 import zipfile
@@ -19,6 +22,8 @@ from prepare_modules import ROOT
 
 WEB = ROOT / "src/install/web"
 LIMIT = 4096
+EXPORT_LIMIT = 16 * 1024 * 1024
+EXPORT_NAME = re.compile(r"openv821-level([123])-[A-Za-z0-9_-]{8}\.zip")
 
 
 def settings(payload):
@@ -59,8 +64,39 @@ def save_settings(installer, payload):
             name.unlink(missing_ok=True)
 
 
+def safe_exports(directory):
+    if directory is None:
+        return []
+    return sorted(path.name for path in directory.iterdir() if EXPORT_NAME.fullmatch(path.name)
+                  and not path.is_symlink() and path.is_file())[:100]
+
+
+def export_stream(directory, name):
+    match = EXPORT_NAME.fullmatch(name) if isinstance(name, str) else None
+    if not match or directory is None:
+        raise ValueError("Unknown diagnostic archive.")
+    fd = os.open(directory / name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    source = os.fdopen(fd, "rb")
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or not 0 < info.st_size <= EXPORT_LIMIT:
+            raise ValueError("Invalid diagnostic archive size or type.")
+        with zipfile.ZipFile(source) as archive:
+            info_manifest = archive.getinfo("manifest.json")
+            if info_manifest.file_size > 128 * 1024:
+                raise ValueError("Diagnostic manifest is oversized.")
+            manifest = json.loads(archive.read(info_manifest))
+            if not isinstance(manifest, dict) or manifest.get("level") != int(match[1]):
+                raise ValueError("Diagnostic manifest level mismatch.")
+        source.seek(0)
+        return source, info.st_size
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+        source.close()
+        raise ValueError("Diagnostic archive could not be verified.") from None
+
+
 class SetupServer(http.server.ThreadingHTTPServer):
-    def __init__(self, port, installer, compatibility):
+    def __init__(self, port, installer, compatibility, diagnostics=None):
         super().__init__(("127.0.0.1", port), Handler)
         self.authority = f"127.0.0.1:{self.server_port}"
         self.origin = f"http://{self.authority}"
@@ -68,6 +104,7 @@ class SetupServer(http.server.ThreadingHTTPServer):
         self.csrf = secrets.token_urlsafe(24)
         self.installer = installer
         self.compatibility = compatibility
+        self.diagnostics = diagnostics
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -123,11 +160,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
                               "state": self.server.installer.read(), "fixture": True}
                     if self.path == "/api/status":
                         public["csrf"] = self.server.csrf
+                        public["exports"] = safe_exports(self.server.diagnostics)
                     self.reply(200, public)
                 except (OSError, ValueError):
                     self.reply(409, {"error": "Installation state is unreadable."})
             else:
                 self.reply(404, {"error": "Unknown endpoint."})
+
+    def download(self, body):
+        if not isinstance(body, dict) or body.get("approve") is not True:
+            raise ValueError("Explicit consent is required for diagnostic downloads.")
+        name = body.get("filename")
+        source, size = export_stream(self.server.diagnostics, name)
+        with source:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Length", str(size))
+            self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            shutil.copyfileobj(source, self.wfile, length=65536)
 
     def do_POST(self):
         if not self.allowed(write=True):
@@ -143,6 +196,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         try:
             body = json.loads(self.rfile.read(int(length)))
             installer = self.server.installer
+            if self.path == "/api/download":
+                self.download(body)
+                return
             if self.path == "/api/settings":
                 save_settings(installer, body)
                 result = {"state": "fixture-settings-saved"}
@@ -175,6 +231,7 @@ def main():
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--bundle", type=Path, required=True)
     parser.add_argument("--allowed-signers", type=Path, required=True)
+    parser.add_argument("--diagnostics", type=Path, help="private directory of reviewed diagnostic archives")
     parser.add_argument("--port", type=int, default=8080)
     args = parser.parse_args()
     sd = args.fixture_sd.resolve(strict=True)
@@ -186,8 +243,11 @@ def main():
         parser.error("Compatibility input exceeds 64 KiB.")
     compatibility = identify(json.loads(data))
     profile = compatibility.get("profile")
+    diagnostics = args.diagnostics.resolve(strict=True) if args.diagnostics else None
+    if diagnostics is not None and (not diagnostics.is_dir() or diagnostics.is_relative_to(ROOT)):
+        parser.error("Keep the private diagnostic directory outside the repository.")
     with SetupServer(args.port, Installer(sd, profile, args.bundle.resolve(),
-                                         args.allowed_signers.resolve()), compatibility) as server:
+                                         args.allowed_signers.resolve()), compatibility, diagnostics) as server:
         print(f"Fixture URL {server.origin}/\nFixture setup code {server.invite}", flush=True)
         server.serve_forever()
 
