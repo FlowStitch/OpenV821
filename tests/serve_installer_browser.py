@@ -14,6 +14,17 @@ def main():
     case.setUp()
     try:
         case.build()
+        if "--stage-failure" in sys.argv or "--rollback-history" in sys.argv:
+            case.installer.stage()
+            case.installer.resolve_pending(True, lambda slot: slot.is_dir())
+            case.build("v0.2.1-alpha", corrupt="--stage-failure" in sys.argv)
+            if "--rollback-history" in sys.argv:
+                case.installer.stage()
+                case.installer.resolve_pending(True, lambda slot: slot.is_dir())
+                if "--invalid-rollback" in sys.argv:
+                    previous = case.installer.read()["previous"]
+                    slot = case.sd / previous["slot"]
+                    next(path for path in slot.rglob("*") if path.is_file() and path.name not in ("manifest.json", "manifest.sig")).write_bytes(b"changed")
         supported = "--unsupported" not in sys.argv
         profile = PROFILE if supported else None
         state = "known-unqualified" if supported else "unknown-firmware"

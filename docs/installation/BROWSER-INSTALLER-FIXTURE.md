@@ -23,3 +23,14 @@ indeterminate while the signed staging operation is running. For browser
 regression, install Playwright on the workstation and run
 node --test tests/installer.browser.cjs. The harness uses ephemeral signing
 keys and loopback only, including the Chrome-to-WSL test bridge on Windows.
+
+## Installer status semantics
+
+The console showcase and loopback installer use the same step and progress
+components. A step viewed in the wizard is not necessarily complete. Completion
+requires a relevant fixture response. The standalone module preparation step
+remains pending because the loopback fixture has no module adapter. The stage
+operation is indeterminate while in progress because the API provides no
+intermediate measurements. Failures stop the indicator at its last known value.
+Rollback is amber while running and is labeled verified only after the fixture
+confirms that the previous slot became active.

@@ -12,8 +12,7 @@ before(async () => {
 });
 after(async () => { if (browser) await browser.close(); });
 
-async function fixture(unsupported = false) {
-  const flags = unsupported ? ["--unsupported"] : [];
+async function fixture(...flags) {
   const args = ["python3","-u","tests/serve_installer_browser.py",...flags];
   const command = process.platform === "win32" ? "wsl.exe" : args.shift();
   if (process.platform === "win32") args.unshift("-d","Ubuntu","--cd",process.cwd(),"--");
@@ -106,7 +105,7 @@ test("actual loopback wizard stages and records health through its authenticated
   }
 });
 test("unsupported installer profile blocks staging on mobile and offers sanitized diagnostics", async () => {
-  const service = await fixture(true);
+  const service = await fixture("--unsupported");
   const page = await browser.newPage({viewport:{width:390,height:844}});
   try {
     await page.goto(service.origin);
@@ -124,3 +123,63 @@ test("unsupported installer profile blocks staging on mobile and offers sanitize
     service.close();
   }
 });
+
+async function showInstallation(page, service) {
+  await page.goto(service.origin);
+  await page.locator("#code").fill(service.code);
+  await page.getByRole("button",{name:"Unlock setup"}).click();
+  await expectText(page,"#detected-status","known-unqualified");
+  await page.locator('[data-step="installation"]').click();
+}
+test("real fixture distinguishes cancellation, failed staging, and preserved active slot", async () => {
+  const service = await fixture("--stage-failure");
+  const page = await browser.newPage({viewport:{width:1366,height:768}});
+  const action = page.getByRole("button",{name:"Verify and stage bundle"});
+  try {
+    await showInstallation(page,service);
+    assert.equal(await page.locator('[data-step="welcome"]').getAttribute("data-install-state"),"completed");
+    assert.equal(await page.locator('[data-step="modules"]').getAttribute("data-install-state"),"pending");
+    await action.click();
+    await page.getByRole("button",{name:"Cancel",exact:true}).click();
+    await expectText(page,"#message","Cancelled");
+    assert.equal(await page.locator("#progress").getAttribute("data-install-state"),"cancelled");
+    await action.click();
+    await page.getByRole("button",{name:"Approve",exact:true}).click();
+    await expectText(page,"#message","Payload digest mismatch");
+    await expectText(page,"#message","The previous active slot was preserved");
+    assert.equal(await page.locator('[data-step="installation"]').getAttribute("data-install-state"),"failed");
+    assert.equal(await page.locator('[data-step="health"]').getAttribute("data-install-state"),"pending");
+    assert.equal(await page.locator("#progress").getAttribute("data-install-state"),"failed");
+    assert.equal(await page.locator("#progress").getAttribute("value"),"0");
+    await shot(page,"installer-stage-failure.png");
+  } finally { await page.close(); service.close(); }
+});
+
+for (const invalid of [false,true]) {
+  test("real fixture reports " + (invalid ? "failed rollback without claiming restoration" : "rollback success only after verifying the slot"), async () => {
+    const flags = invalid ? ["--rollback-history","--invalid-rollback"] : ["--rollback-history"];
+    const service = await fixture(...flags);
+    const page = await browser.newPage({viewport:{width:1366,height:768}});
+    let resume;
+    try {
+      await showInstallation(page,service);
+      const request = new Promise(resolve => {
+        page.route("**/api/rollback", async route => {
+          await new Promise(done => { resume = done; resolve(); });
+          await route.continue();
+        });
+      });
+      await page.getByRole("button",{name:"Restore previous runtime"}).click();
+      await page.getByRole("button",{name:"Approve",exact:true}).click();
+      await request;
+      assert.equal(await page.locator('[data-step="installation"]').getAttribute("data-install-state"),"rollback");
+      assert.equal(await page.locator("#progress").getAttribute("value"),null);
+      await expectText(page,"#message","in progress");
+      resume();
+      await expectText(page,"#message",invalid ? "Rollback failed" : "Rollback verified");
+      assert.equal(await page.locator("#progress").getAttribute("data-install-state"),invalid ? "rollback-failed" : "restored");
+      assert.equal(await page.locator("#progress").getAttribute("value"),invalid ? "0" : "1");
+      await shot(page,invalid ? "installer-rollback-failed.png" : "installer-rollback-verified.png");
+    } finally { resume?.(); await page.close(); service.close(); }
+  });
+}

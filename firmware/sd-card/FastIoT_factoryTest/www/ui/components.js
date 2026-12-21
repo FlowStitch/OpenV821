@@ -38,6 +38,34 @@ window.OpenV821 = (() => {
     element.textContent = content;
     if (tone) element.dataset.tone = tone;
   }
+  const installStates = {
+    pending: ["Pending", "circle"], active: ["Active", "pulse"], completed: ["Completed", "check"],
+    failed: ["Failed", "close"], warning: ["Warning", "warn"], cancelled: ["Cancelled", "close"],
+    rollback: ["Rolling back", "revert"], restored: ["Rollback verified", "check"],
+    "rollback-failed": ["Rollback failed", "close"]
+  };
+  function installStep(element, state) {
+    if (element.dataset.installState === state) return;
+    const [text, icon] = installStates[state];
+    const status = document.createElement("span");
+    status.className = "install-step-status";
+    const symbol = document.createElement("span");
+    symbol.dataset.icon = icon;
+    status.append(symbol, text);
+    element.querySelector(".install-step-status")?.remove();
+    element.classList.add("install-step");
+    element.dataset.installState = state;
+    element.append(status);
+    icons(status);
+  }
+  function installProgress(element, state, value) {
+    element.dataset.installState = state;
+    if (value === null) element.removeAttribute("value");
+    else if (value !== undefined) element.value = value;
+    const [text] = installStates[state];
+    element.setAttribute("aria-valuetext", text + (element.position >= 0 ?
+      ", " + Math.round(element.position * 100) + "%" : ""));
+  }
   media.addEventListener("change", applyTheme);
   document.addEventListener("change", event => {
     if (!event.target.matches("[data-theme-select]") || !themes.includes(event.target.value)) return;
@@ -51,5 +79,5 @@ window.OpenV821 = (() => {
   });
   icons();
   applyTheme();
-  return { $, all, icons, label, storage };
+  return { $, all, icons, label, storage, installStep, installProgress };
 })();
