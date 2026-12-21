@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenV821 Setup</title>
+<link rel="stylesheet" href="/setup.css">
+<script src="/setup.js" defer></script>
+<header><h1>OpenV821 Setup</h1><p>Offline installer fixture</p></header>
+<main>
+<section>
+<h2>Connect to setup</h2>
+<form id="unlock"><label for="code">Local setup code</label>
+<input id="code" type="password" autocomplete="off" required>
+<button>Unlock setup</button></form>
+<pre id="status" aria-live="polite"></pre>
+</section>
+<section id="actions" hidden>
+<h2>Network and operator access</h2>
+<form id="settings">
+<label for="ssid">Wi-Fi SSID</label><input id="ssid" required maxlength="32">
+<label for="passphrase">Wi-Fi passphrase</label><input id="passphrase" type="password" required maxlength="63" autocomplete="new-password">
+<label for="public-key">Operator Ed25519 public key</label><textarea id="public-key" required maxlength="400"></textarea>
+<button>Save fixture settings</button>
+</form>
+<h2>Installation and recovery</h2>
+<button id="stage">Verify and stage bundle</button>
+<button id="healthy">Record fixture health pass</button>
+<button id="failed">Discard pending runtime</button>
+<button id="rollback">Restore previous runtime</button>
+<h2>Diagnostics</h2>
+<button id="diagnostics">Export sanitized status</button>
+<div id="packages" hidden>
+<label for="package">Prepared diagnostic archive</label><select id="package"></select>
+<button id="download">Download selected archive</button>
+</div>
+</section>
+</main>
+</html>
