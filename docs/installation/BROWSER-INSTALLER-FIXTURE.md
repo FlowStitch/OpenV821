@@ -13,3 +13,13 @@ The service binds only to loopback over plaintext HTTP. It checks the Host, per-
 Before camera integration, qualify the AP provisioning backend and module preparer, implement device-side verification with a pinned bootstrap trust root, preserve access to recovery independently of either runtime slot, and require health evidence from the actual trial runtime before activation. Run power interruption tests on a disposable spare card at each write boundary.
 
 Optional --diagnostics DIR makes explicitly staged archives from all three diagnostic levels available to the authorized fixture operator. Downloads require the same authorization, Origin and CSRF checks as installation actions and explicit approval. The fixture only lists recognized, bounded local archives. Keep the directory outside the checkout, and never place private archives in a public web root.
+
+## Interface review
+
+The loopback wizard shares the console theme and icons. It shows nine separate
+steps, disables staging for an unmatched profile, and requires confirmation
+before activation, rollback or a diagnostic download. Its progress bar is
+indeterminate while the signed staging operation is running. For browser
+regression, install Playwright on the workstation and run
+node --test tests/installer.browser.cjs. The harness uses ephemeral signing
+keys and loopback only, including the Chrome-to-WSL test bridge on Windows.

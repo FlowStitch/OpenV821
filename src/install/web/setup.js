@@ -1,95 +1,159 @@
-const $ = id => document.getElementById(id);
-let code = "";
-let csrf = "";
-
-async function api(path, value) {
+"use strict";
+(() => {
+  const { $, all, label } = OpenV821;
+  let code = "", csrf = "", unlocked = false, working = false, snapshot;
+  const steps = all("[data-step]");
+  const supported = data => Boolean(data?.compatibility?.profile);
+  let current = "welcome";
+  const small = matchMedia("(max-width: 43rem)");
+  const sizeSteps = () => { $("step-picker").open = !small.matches; };
+  small.addEventListener("change", sizeSteps);
+  sizeSteps();
+  function note(text, tone = "ok") {
+    $("message").hidden = !text;
+    label($("message"), text, tone);
+  }
+  function choose(id) {
+    if (!unlocked && id !== "welcome") return;
+    if (!supported(snapshot) && !["welcome", "hardware", "compatibility"].includes(id)) return;
+    current = id;
+    const stepName = steps.find(step => step.dataset.step === id).textContent;
+    $("step-current").textContent = small.matches ? "Step: " + stepName : "Setup steps";
+    if (small.matches) $("step-picker").open = false;
+    all(".step").forEach(section => { section.hidden = section.id !== id; });
+    steps.forEach(step => {
+      if (step.dataset.step === id) step.setAttribute("aria-current", "step");
+      else step.removeAttribute("aria-current");
+    });
+  }
+  async function api(path, value) {
     const headers = {Authorization: "Bearer " + code};
-    const options = {headers, cache: "no-store"};
+    const options = {headers, cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(12000)};
     if (value !== undefined) {
-        Object.assign(headers, {"Content-Type": "application/json", "X-OpenV821-CSRF": csrf});
-        Object.assign(options, {method: "POST", body: JSON.stringify(value)});
+      Object.assign(headers, {"Content-Type":"application/json","X-OpenV821-CSRF":csrf});
+      Object.assign(options, {method:"POST", body:JSON.stringify(value)});
     }
     const response = await fetch("/api/" + path, options);
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error);
+    if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Fixture request failed.");
     return data;
-}
-
-async function status() {
+  }
+  function buttons() {
+    steps.forEach(step => {
+      step.disabled = working || (step.dataset.step !== "welcome" && (!unlocked ||
+        (!supported(snapshot) && !["hardware", "compatibility"].includes(step.dataset.step))));
+    });
+    $("network-next").disabled = working || !supported(snapshot);
+    $("stage").disabled = working || !supported(snapshot) || !!snapshot?.state?.pending;
+    $("healthy").disabled = $("failed").disabled = working || !snapshot?.state?.pending;
+    $("rollback").disabled = working || !!snapshot?.state?.pending || !snapshot?.state?.previous;
+    all("button.next:not(#network-next),#settings button[type=submit]").forEach(button => { button.disabled = working; });
+  }
+  async function status() {
     const data = await api("status");
     csrf = data.csrf;
     delete data.csrf;
     $("package").replaceChildren(...data.exports.map(name => new Option(name, name)));
     $("packages").hidden = data.exports.length === 0;
     delete data.exports;
-    $("status").textContent = JSON.stringify(data, null, 2);
+    unlocked = true;
+    snapshot = data;
     $("actions").hidden = false;
-    $("stage").disabled = !data.compatibility.profile || !!data.state.pending;
-    $("healthy").disabled = $("failed").disabled = !data.state.pending;
-    $("rollback").disabled = !!data.state.pending || !data.state.previous;
-}
-
-async function report(action) {
-    try { await action(); }
-    catch (error) { $("status").textContent = error.message; }
-}
-
-$("unlock").addEventListener("submit", event => {
+    $("status-panel").hidden = false;
+    $("status").textContent = JSON.stringify(data, null, 2);
+    $("detected-profile").textContent = data.compatibility.profile || "No matching profile";
+    $("detected-status").textContent = data.compatibility.state || data.compatibility.status || "Unavailable";
+    label($("compatibility-state"), supported(data) ? "Known fixture profile" : "Unsupported firmware", supported(data) ? "ok" : "warn");
+    $("compatibility-message").textContent = supported(data) ? "This report can exercise local fixture staging. Camera deployment requires separate hardware qualification." :
+      "No verified profile matched. Installation is unavailable; collect a sanitized report for compatibility review.";
+    $("completion-message").textContent = data.state.active ? "An active slot is recorded in the local fixture." : "No active slot in the local fixture.";
+    buttons();
+  }
+  async function run(task) {
+    if (working) return;
+    working = true;
+    buttons();
+    try { await task(); } catch (error) { note(error.message, "error"); }
+    finally { working = false; buttons(); }
+  }
+  function approve(title, content) {
+    const dialog = $("approval");
+    $("approval-title").textContent = title;
+    $("approval-message").textContent = content;
+    dialog.returnValue = "";
+    dialog.showModal();
+    return new Promise(resolve => dialog.addEventListener("close", () => resolve(dialog.returnValue === "confirm"), {once:true}));
+  }
+  steps.forEach(step => step.addEventListener("click", () => choose(step.dataset.step)));
+  all("[data-next]").forEach(button => button.addEventListener("click", () => {
+    if (current === "network" && (!$("ssid").reportValidity() || !$("passphrase").reportValidity())) return;
+    choose(button.dataset.next);
+  }));
+  $("unlock").addEventListener("submit", event => {
     event.preventDefault();
     code = $("code").value;
     $("code").value = "";
+    unlocked = false;
     $("actions").hidden = true;
-    report(status);
-});
-
-$("settings").addEventListener("submit", event => {
+    $("status-panel").hidden = true;
+    choose("welcome");
+    run(async () => { await status(); note(""); choose("hardware"); });
+  });
+  // Validate the network fields explicitly, since they are in a hidden wizard step.
+  $("settings").noValidate = true;
+  $("settings").addEventListener("submit", event => {
     event.preventDefault();
-    report(async () => {
-        await api("settings", {
-            ssid: $("ssid").value, passphrase: $("passphrase").value,
-            public_key: $("public-key").value
-        });
-        $("passphrase").value = "";
-        $("status").textContent = "Fixture settings saved.";
+    if (!$("ssid").validity.valid || !$("passphrase").validity.valid) {
+      choose("network");
+      if ($("ssid").reportValidity()) $("passphrase").reportValidity();
+      return;
+    }
+    if (!$("public-key").reportValidity()) return;
+    run(async () => {
+      await api("settings", {ssid:$("ssid").value, passphrase:$("passphrase").value, public_key:$("public-key").value});
+      $("passphrase").value = "";
+      note("Settings saved to the local fixture.");
+      choose("modules");
     });
-});
-
-for (const [id, endpoint, fields] of [
-    ["stage", "stage", {}], ["healthy", "health", {healthy: true}],
-    ["failed", "health", {healthy: false}], ["rollback", "rollback", {}]
-]) {
-    $(id).addEventListener("click", () => report(async () => {
-        if (!confirm($(id).textContent + "?")) return;
-        await api(endpoint, {approve: true, ...fields});
+  });
+  for (const [id, endpoint, fields, next] of [
+    ["stage","stage",{},"health"], ["healthy","health",{healthy:true},"completion"],
+    ["failed","health",{healthy:false},"installation"], ["rollback","rollback",{},"completion"]
+  ]) {
+    $(id).addEventListener("click", () => run(async () => {
+      if (!await approve($(id).textContent, "This changes only the marked local fixture directory.")) return;
+      $("progress").removeAttribute("value");
+      try {
+        await api(endpoint, {approve:true, ...fields});
         await status();
+        $("progress").value = 1;
+        note("Fixture operation completed.");
+        choose(next);
+      } catch (error) { $("progress").value = 0; throw error; }
     }));
-}
-
-$("diagnostics").addEventListener("click", () => report(async () => {
-    const data = await api("diagnostics");
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: "application/json"}));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "openv821-fixture-status.json";
-    link.click();
-    URL.revokeObjectURL(url);
-}));
-
-
-$("download").addEventListener("click", () => report(async () => {
-    const name = $("package").value;
-    if (!name || !confirm("Download this diagnostic archive? Levels 2 and 3 may contain private firmware data.")) return;
-    const response = await fetch("/api/download", {
-        method: "POST", cache: "no-store",
-        headers: {Authorization: "Bearer " + code, "Content-Type": "application/json",
-                  "X-OpenV821-CSRF": csrf},
-        body: JSON.stringify({filename: name, approve: true})
-    });
-    if (!response.ok) throw new Error((await response.json()).error);
-    const url = URL.createObjectURL(await response.blob());
-    const link = document.createElement("a");
+  }
+  function download(blob, name) {
+    const url = URL.createObjectURL(blob), link = document.createElement("a");
     link.href = url;
     link.download = name;
     link.click();
-    URL.revokeObjectURL(url);
-}));
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+  $("diagnostics").addEventListener("click", () => run(async () => {
+    const data = await api("diagnostics");
+    download(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}), "openv821-fixture-status.json");
+  }));
+  $("download").addEventListener("click", () => run(async () => {
+    const name = $("package").value;
+    if (!name || !await approve("Download diagnostic archive?", "Extended and full-backup archives may contain private data. Review this file locally.")) return;
+    const response = await fetch("/api/download", {
+      method:"POST", cache:"no-store", signal: AbortSignal.timeout(12000),
+      headers:{Authorization:"Bearer "+code,"Content-Type":"application/json","X-OpenV821-CSRF":csrf},
+      body:JSON.stringify({filename:name,approve:true})
+    });
+    if (!response.ok) throw new Error((await response.json()).error);
+    download(await response.blob(), name);
+  }));
+  buttons();
+  choose(current);
+})();

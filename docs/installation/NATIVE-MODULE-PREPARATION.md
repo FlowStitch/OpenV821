@@ -18,3 +18,42 @@ Offline verification succeeded on WSL. The Linux fixture and RV32 fixture under 
 | busybox | 963129e79902a9bb1463ce4be06cf27ecc13629ee0722da3387b805b3b029054 |
 
 On a supervised spare card, verify the utility and BusyBox hashes, confirm the expected board and firmware, run the production utility and compare both files against the patch map and the output of the host preparation script. Re-run to verify idempotency. Interrupt one test during staging, restart the bootstrap, and verify no partial directory is treated as a committed pair. Test a deliberately wrong fixture on a separate spare installation. Remove the test card with power off and reinsert the known-good card if anything fails. This utility prepares data only. Module loading and staging into the runtime are separate qualification steps.
+
+## Package for supervised qualification
+
+Build a directory with the production tool, its static hash applet, the
+compatibility profile, the patch map and this checklist.
+
+    sh scripts/build_native_qualification.sh /path/to/riscv32-buildroot-linux-musl- build/native-qualification
+
+Only the two tools under openv821-bootstrap/ are staged on the isolated spare.
+The package contains no stock flash image, patched vendor modules, Wi-Fi data
+or device keys. Use the camera's existing supervised SSH access or local
+serial shell to run the tool. This package has no boot hook and does not change
+which runtime boots.
+
+1. Verify the package with sha256sum -c SHA256SUMS on the workstation. Use a
+   disposable FAT32 spare running the published v0.1.1-alpha baseline and keep
+   the known-good rollback card aside. Power off for any card swap.
+2. Confirm the camera identifies as the registered compatible model and that
+   both exact stock paths exist. Check the original module hashes using the
+   staged hash applet and compare against modules.json.
+3. Confirm /media is the intended FAT32 spare and that openv821-modules does
+   not already exist. Run /media/openv821-bootstrap/v821-prepare-modules.
+   Read the JSON result. The applet and tool can be staged in /tmp if the
+   stock SD mount does not allow executable files, but the hash applet must
+   still be accessible at the production tool's configured path.
+4. Rehash the published SD pair and compare against the two patched digests.
+   Recheck the original module hashes. Run again to test idempotency.
+5. Use the disposable spare for the interruption test. Interrupt a staging
+   run, restore power, and verify the tool accepts only a complete,
+   hash-verified published pair or prepares a new verified pair.
+   A stale staging directory is not a successful publication.
+6. Perform mismatched-input checks with the offline fixture. Keep the stock
+   firmware paths intact during the hardware test. Record unexpected errors
+   and restore the original card with the camera powered off.
+
+Several later gates are separate: FAT32 power-loss behavior, production
+signature verification on the camera, startup integration, health-based
+activation, and radio isolation. The loopback installer remains a fixture
+until all of those dependencies are qualified.

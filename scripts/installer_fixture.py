@@ -153,6 +153,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif self.path in static:
             name, kind = static[self.path]
             self.reply(200, (WEB / name).read_bytes(), kind)
+        elif self.path in ("/ui/theme.css", "/ui/components.js", "/ui/icons.svg"):
+            name = self.path.rsplit("/", 1)[1]
+            mime = {"theme.css": "text/css", "components.js": "text/javascript", "icons.svg": "image/svg+xml"}
+            shared = WEB.parents[2] / "firmware/sd-card/FastIoT_factoryTest/www/ui"
+            self.reply(200, (shared / name).read_bytes(), mime[name])
         elif self.allowed():
             if self.path in ("/api/status", "/api/diagnostics"):
                 try:

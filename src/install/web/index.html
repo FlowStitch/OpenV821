@@ -1,38 +1,44 @@
 <!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OpenV821 Setup</title>
-<link rel="stylesheet" href="/setup.css">
-<script src="/setup.js" defer></script>
-<header><h1>OpenV821 Setup</h1><p>Offline installer fixture</p></header>
-<main>
-<section>
-<h2>Connect to setup</h2>
-<form id="unlock"><label for="code">Local setup code</label>
-<input id="code" type="password" autocomplete="off" required>
-<button>Unlock setup</button></form>
-<pre id="status" aria-live="polite"></pre>
-</section>
-<section id="actions" hidden>
-<h2>Network and operator access</h2>
-<form id="settings">
-<label for="ssid">Wi-Fi SSID</label><input id="ssid" required maxlength="32">
-<label for="passphrase">Wi-Fi passphrase</label><input id="passphrase" type="password" required maxlength="63" autocomplete="new-password">
-<label for="public-key">Operator Ed25519 public key</label><textarea id="public-key" required maxlength="400"></textarea>
-<button>Save fixture settings</button>
-</form>
-<h2>Installation and recovery</h2>
-<button id="stage">Verify and stage bundle</button>
-<button id="healthy">Record fixture health pass</button>
-<button id="failed">Discard pending runtime</button>
-<button id="rollback">Restore previous runtime</button>
-<h2>Diagnostics</h2>
-<button id="diagnostics">Export sanitized status</button>
-<div id="packages" hidden>
-<label for="package">Prepared diagnostic archive</label><select id="package"></select>
-<button id="download">Download selected archive</button>
+<link rel="stylesheet" href="/ui/theme.css"><link rel="stylesheet" href="/setup.css">
+<script src="/ui/components.js" defer></script><script src="/setup.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#setup-content">Skip to setup</a>
+<header class="setup-top"><div class="setup-brand"><span data-icon="logo"></span><strong>Open<span>V821</span></strong></div><label class="row"><span>Appearance</span><select data-theme-select><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label></header>
+<div class="setup-shell">
+  <aside class="panel setup-rail"><span class="pill fixture">Loopback fixture</span><details id="step-picker" open><summary><span id="step-current">Setup steps</span></summary><nav aria-label="Setup steps" id="steps">
+    <button type="button" data-step="welcome">Welcome</button><button type="button" data-step="hardware">Hardware detection</button>
+    <button type="button" data-step="compatibility">Firmware compatibility</button><button type="button" data-step="network">Network configuration</button>
+    <button type="button" data-step="security">Administrator security</button><button type="button" data-step="modules">Module preparation</button>
+    <button type="button" data-step="installation">Installation</button><button type="button" data-step="health">Health verification</button>
+    <button type="button" data-step="completion">Completion</button>
+  </nav></details></aside>
+  <main id="setup-content">
+    <header class="setup-heading"><h1>Camera setup</h1><p>Review compatibility and rehearse installation on a marked local fixture directory.</p></header>
+    <section class="panel step" id="welcome">
+      <header class="panel-head"><div><h2><span data-icon="lock"></span> Connect to setup</h2><p>Enter the short-lived code printed in the fixture terminal.</p></div></header>
+      <form id="unlock" class="form panel-body"><div class="field"><label for="code">Local setup code</label><input id="code" type="password" autocomplete="off" required></div><div><button class="button primary">Unlock setup</button></div></form>
+    </section>
+    <div id="actions" hidden>
+      <section class="panel step" id="hardware" hidden><header class="panel-head"><div><h2><span data-icon="chip"></span> Hardware detection</h2><p>Detection comes from the fixture’s locally supplied report.</p></div></header><div class="panel-body form"><dl class="data-list"><dt>Profile</dt><dd id="detected-profile">Unavailable</dd><dt>Detection</dt><dd id="detected-status">Unavailable</dd></dl><button class="button primary next" type="button" data-next="compatibility">Review compatibility</button></div></section>
+      <section class="panel step" id="compatibility" hidden><header class="panel-head"><div><h2><span data-icon="pulse"></span> Firmware compatibility</h2><p id="compatibility-message">Review the matched profile.</p></div></header><div class="panel-body form"><span class="pill" id="compatibility-state">Unverified</span><div class="row wrap"><button class="button primary next" id="network-next" type="button" data-next="network">Configure network</button><button class="button secondary" id="diagnostics" type="button">Export sanitized status</button></div><p>For a new hardware revision, review the sanitized export before submitting it through the project’s compatibility issue form.</p></div></section>
+      <form id="settings">
+        <section class="panel step" id="network" hidden><header class="panel-head"><div><h2><span data-icon="wifi"></span> Network configuration</h2><p>Enter a fixture SSID manually, including for hidden networks. Radio scanning and setup AP remain unavailable here.</p></div></header><div class="panel-body form"><div class="field"><label for="ssid">Wi-Fi SSID</label><input id="ssid" required maxlength="32" autocomplete="off"></div><div class="field"><label for="passphrase">Wi-Fi passphrase</label><input id="passphrase" type="password" required minlength="8" maxlength="63" autocomplete="new-password"></div><button class="button primary next" type="button" data-next="security">Continue to operator access</button></div></section>
+        <section class="panel step" id="security" hidden><header class="panel-head"><div><h2><span data-icon="settings"></span> Administrator security</h2><p>Stage one Ed25519 public operator key for the fixture.</p></div></header><div class="panel-body form"><div class="field"><label for="public-key">Operator Ed25519 public key</label><textarea id="public-key" required maxlength="400" rows="4"></textarea></div><button class="button primary" type="submit">Save fixture settings</button></div></section>
+      </form>
+      <section class="panel step" id="modules" hidden><header class="panel-head"><div><h2><span data-icon="layers"></span> Module preparation</h2><p>The native preparer is qualified separately from this interface.</p></div></header><div class="panel-body form"><p>The loopback fixture stages a signed sample runtime. It has no hardware adapter for reading or preparing camera modules.</p><button class="button primary next" type="button" data-next="installation">Review fixture bundle</button></div></section>
+      <section class="panel step" id="installation" hidden><header class="panel-head"><div><h2><span data-icon="layers"></span> Installation</h2><p>Verify the fixture bundle and stage it in a local trial slot.</p></div></header><div class="panel-body form"><div class="row wrap"><button class="button primary" id="stage" type="button">Verify and stage bundle</button><button class="button secondary" id="rollback" type="button">Restore previous runtime</button></div><label for="progress">Fixture operation progress</label><progress id="progress" value="0" max="1"></progress></div></section>
+      <section class="panel step" id="health" hidden><header class="panel-head"><div><h2><span data-icon="pulse"></span> Health verification</h2><p>Choose a synthetic health outcome to exercise activation or recovery.</p></div></header><div class="panel-body row wrap"><button class="button primary" id="healthy" type="button">Record fixture health pass</button><button class="button secondary" id="failed" type="button">Discard pending runtime</button></div></section>
+      <section class="panel step" id="completion" hidden><header class="panel-head"><div><h2><span data-icon="grid"></span> Completion</h2><p id="completion-message">Fixture activation is pending.</p></div></header><div class="panel-body form"><div id="packages" hidden><label for="package">Prepared diagnostic archive</label><select id="package"></select><p>Extended and full-backup exports may contain private data. Review locally.</p><button class="button secondary" id="download" type="button">Download selected archive</button></div><button class="button secondary next" type="button" data-next="installation">Review installation and rollback</button></div></section>
+    </div>
+    <div class="notice" id="message" role="status" hidden></div>
+    <details id="status-panel" hidden><summary>Fixture status details</summary><pre id="status"></pre></details>
+  </main>
 </div>
-</section>
-</main>
+<dialog id="approval"><h2 id="approval-title">Approve fixture action</h2><p id="approval-message"></p><form method="dialog" class="row wrap"><button class="button primary" value="confirm">Approve</button><button class="button secondary" value="cancel">Cancel</button></form></dialog>
+</body>
 </html>
