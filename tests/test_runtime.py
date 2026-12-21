@@ -47,6 +47,38 @@ class RuntimeTest(unittest.TestCase):
             env=self.env | (env or {}), capture_output=True, timeout=10,
         )
 
+    def test_orientation_persistence_and_direction_only_remap(self):
+        self.put("tmp/v821-www/token.txt", "fixture-token\n")
+        self.mock("tmp/v821-ptzctl", 'printf "%s\\n" "$*" >> "$TRACE"')
+        self.mock("bin/fsync", "exit 0")
+        self.put("media/FastIoT_factoryTest/.fixture", "")
+        script = self.script("www/cgi-bin/ptz")
+
+        def send(command, token="fixture-token"):
+            body = f"{token}\n{command}\n"
+            return self.run_script(script, body=body, env={
+                "REQUEST_METHOD": "POST", "CONTENT_LENGTH": str(len(body)),
+            })
+
+        self.assertIn("normal,0,0", send("orientation:get").stdout)
+        self.assertNotEqual(send("orientation:set:vertical,1,0", "wrong").returncode, 0)
+        self.assertEqual(send("orientation:set:horizontal,1,0").returncode, 0)
+        self.assertIn("horizontal,1,0", send("orientation:get").stdout)
+        self.assertNotEqual(send("orientation:set:nope,1,0").returncode, 0)
+        send("left")
+        send("up")
+        send("recall:home")
+        self.assertEqual(send("orientation:set:normal,0,1").returncode, 0)
+        send("left")
+        send("up")
+        self.assertEqual((self.root / "trace").read_text().splitlines(),
+                         ["right", "up", "recall home", "left", "down"])
+        settings = self.root / "media/FastIoT_factoryTest/image-orientation"
+        self.assertEqual(settings.read_text(), "normal,0,1\n")
+        self.mock("bin/fsync", "exit 1")
+        self.assertNotEqual(send("orientation:set:rotate180,0,0").returncode, 0)
+        self.assertEqual(settings.read_text(), "normal,0,1\n")
+
     def startup_fixture(self):
         dev = "media/FastIoT_factoryTest"
         for name in ("sp1405_mipi_30fps.ko", "vin_v4l2-wb.ko", "host_ed25519_key"):

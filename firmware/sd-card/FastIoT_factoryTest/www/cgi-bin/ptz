@@ -2,6 +2,7 @@
 
 PTZ=/tmp/v821-ptzctl
 LOCK=/tmp/v821-web.lock
+SETTINGS=/media/FastIoT_factoryTest/image-orientation
 
 printf 'Content-Type: text/plain\r\nCache-Control: no-store\r\n\r\n'
 
@@ -16,6 +17,47 @@ IFS= read -r CMD || exit 1
     echo "Unauthorized request"
     exit 1
 }
+
+valid_orientation() {
+    case "$1" in
+        normal,[01],[01]|horizontal,[01],[01]|vertical,[01],[01]|rotate180,[01],[01]) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+load_orientation() {
+    SETTINGS_VALUE=$(head -c 64 "$SETTINGS" 2>/dev/null)
+    valid_orientation "$SETTINGS_VALUE" || SETTINGS_VALUE=normal,0,0
+}
+
+case "$CMD" in
+    orientation:get)
+        load_orientation
+        printf '%s\n' "$SETTINGS_VALUE"
+        exit 0
+        ;;
+    orientation:set:*)
+        VALUE=${CMD#orientation:set:}
+        valid_orientation "$VALUE" || { echo "Invalid orientation"; exit 1; }
+        NEW=$(mktemp "$SETTINGS.tmp.XXXXXX") || { echo "Cannot stage orientation"; exit 1; }
+        trap 'rm -f "$NEW"' EXIT
+        if printf '%s\n' "$VALUE" > "$NEW" && fsync "$NEW" && mv -f "$NEW" "$SETTINGS"; then
+            printf '%s\n' "$VALUE"
+            exit 0
+        fi
+        echo "Cannot save orientation"
+        exit 1
+        ;;
+    left|right|up|down)
+        load_orientation
+        case "$CMD:$SETTINGS_VALUE" in
+            left:*,1,?) CMD=right ;;
+            right:*,1,?) CMD=left ;;
+            up:*,?,1) CMD=down ;;
+            down:*,?,1) CMD=up ;;
+        esac
+        ;;
+esac
 
 case "$CMD" in
     left|right|up|down|home|status|presets|center)
