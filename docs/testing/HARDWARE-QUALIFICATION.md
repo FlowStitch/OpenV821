@@ -1,6 +1,6 @@
 # Hardware qualification for OpenV821 v0.1.0-alpha
 
-The **offline audit failed** the ISP fallback reporting, SCP packaging, dashboard fail-closed and SD preset-write checks. **Physical qualification failed the in-flight STOP test. Extended stability testing is in progress.** The published v0.1.0-alpha remains the historical release. The original 40-file Camera-1 backup retained its original hashes. After operator approval, a separate 31.9 GB removable card was quick-formatted FAT32 and provisioned for Camera-1. The original working SD card and SPI flash remained untouched.
+The **offline audit failed** the ISP fallback reporting, SCP packaging, dashboard fail-closed and SD preset-write checks. **Physical qualification failed the in-flight STOP test. The one-hour baseline stability run earned a [conditional pass](STABILITY-2026-12-20.md).** The published v0.1.0-alpha remains the historical release. The original 40-file Camera-1 backup retained its original hashes. After operator approval, a separate 31.9 GB removable card was quick-formatted FAT32 and provisioned for Camera-1. The original working SD card and SPI flash remained untouched.
 
 ## Reference and method
 
@@ -72,7 +72,7 @@ The bench record for the old development setup is reference evidence. Entries be
 | 20 | Verify dashboard token regeneration across reboot | Passed |
 | 21 | Verify the same SSH host key across reboot | Passed |
 | 22 | Controlled Wi-Fi interruption, restoration and stream recovery | Failed |
-| 23 | SSH process, memory, kernel log and frame-delivery stability | Not tested |
+| 23 | SSH process, memory, kernel log and frame-delivery stability | Conditional pass for observed one-hour baseline behavior |
 
 Use a verified spare FAT32 card with the known-good card held aside for rollback. Confirm safe clearance for small motor movements, and use an internally consistent center and level before testing limits. Use one preview client while measuring; stop all clients before a sensor FPS check. Use the known capture path and the FPS helper. Do not probe broad controls on `/dev/video0` or issue IR-cut actuator commands. The original working card and SPI flash are outside the test.
 
@@ -99,7 +99,7 @@ Use a verified spare FAT32 card with the known-good card held aside for rollback
 | Stage | Status | Evidence required |
 | --- | --- | --- |
 | 15 minutes | Passed | 8,008 preview frames delivered, 27 sampled JPEGs decoded, zero stream errors, 16 successful SSH and PTZ status samples. Available memory 25,640 to 25,736 kB. No new sampled kernel error signatures. |
-| 1 hour | In progress | A new continuous run began after the controlled network interruption and manual recovery. The deliberately interrupted run is recorded separately. |
+| 1 hour | Conditional pass | [Completed one-hour baseline run](STABILITY-2026-12-20.md). All 231 SSH probes succeeded, 26,522 JPEGs were counted, and no restart or stream interruption was observed. Candidate physical qualification remains pending. |
 | 24 hours | Not tested | The operator made Camera-1 available for the one-hour stage. |
 | 72 hours, if practical | Not tested | The operator made Camera-1 available for the one-hour stage. |
 
