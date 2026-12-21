@@ -15,8 +15,8 @@ The local checkout was clean and all three branch heads matched their upstream r
 | Scope | Branch | Status | Current evidence or gate |
 | --- | --- | --- | --- |
 | Baseline protection and tracking | `development/sprint-tracking` | RESEARCH COMPLETE | Starting refs and camera restrictions recorded. |
-| AP provisioning | `development/network-provisioning` | NOT STARTED | AP capability needs evidence on the actual stock driver. |
-| Native preparation and compatibility registry | `development/native-module-preparation` | NOT STARTED | Known stock and patched digests are in `firmware/patches/modules.json`. |
+| AP provisioning | `development/network-provisioning` | PARTIALLY IMPLEMENTED | cca4321. Five transition tests plus three release regressions passed under WSL. Vendor AP and DHCP are present in stock artifacts. Backend radio, isolation, and browser provisioning await supervision. |
+| Native preparation and compatibility registry | `development/native-module-preparation` | IMPLEMENTED, HARDWARE QUALIFICATION PENDING | afde8ab. Eight WSL tests passed. Host and RV32 QEMU fixture produced the exact private reference pair. Production static RV32 utility and BusyBox applet cross-built. |
 | Browser installer and updates | `development/on-camera-installer` | NOT STARTED | Depends on bounded bootstrap interfaces and SD state recovery. |
 | Diagnostics | `development/diagnostics` | NOT STARTED | Need explicit export scope, consent, and private handling. |
 | Image orientation and PTZ direction | `development/image-orientation` | NOT STARTED | Software NV12 is the fallback if hardware controls lack evidence. |
