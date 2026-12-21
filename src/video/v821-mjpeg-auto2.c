@@ -14,6 +14,8 @@
 #include <time.h>
 #include <sys/file.h>
 
+#include "v821-orientation.h"
+
 #define MAXBUF 8
 
 static void *mem[MAXBUF][VIDEO_MAX_PLANES];
@@ -247,7 +249,26 @@ static void awb_update(const uint8_t *frame, uint64_t now)
 }
 
 
-static int encode_jpeg(const uint8_t *nv12,
+static enum v821_orientation read_orientation(void)
+{
+    FILE *file = fopen("/media/FastIoT_factoryTest/image-orientation", "r");
+    if (!file)
+        return V821_NORMAL;
+    char line[64];
+    int valid = fgets(line, sizeof(line), file) && fgetc(file) == EOF;
+    fclose(file);
+    if (!valid)
+        return V821_NORMAL;
+    line[strcspn(line, "\n")] = '\0';
+    char *flags = strchr(line, ',');
+    if (!flags || strlen(flags) != 4 || flags[2] != ','
+        || (flags[1] != '0' && flags[1] != '1') || (flags[3] != '0' && flags[3] != '1'))
+        return V821_NORMAL;
+    *flags = '\0';
+    return v821_orientation_parse(line);
+}
+
+static int encode_jpeg(const uint8_t *nv12, enum v821_orientation orientation,
                        unsigned char **out,
                        unsigned long *outlen)
 {
@@ -323,8 +344,9 @@ static int encode_jpeg(const uint8_t *nv12,
             unsigned y = base + i;
             if (y >= 360) y = 359;
 
+            const uint8_t *row = nv12 + v821_oriented_row(y, 360, 640, orientation);
             for (unsigned x = 0; x < 640; x++)
-                ybuf[i][x] = yl[nv12[y * 640 + x]];
+                ybuf[i][x] = yl[row[v821_oriented_column(x, 640, orientation)]];
             yr[i] = ybuf[i];
 
         }
@@ -333,19 +355,22 @@ static int encode_jpeg(const uint8_t *nv12,
             unsigned y = base / 2 + i;
             if (y >= 180) y = 179;
 
-            const uint8_t *row = uv + y * 640;
+            size_t source_y = v821_oriented_row(y, 180, 640, orientation);
+            const uint8_t *row = uv + source_y;
+            const uint8_t *luma = nv12 + source_y * 2;
 
             for (unsigned x = 0; x < 320; x++) {
-                int yy = nv12[(2*y)*640 + 2*x];
+                size_t source_x = v821_oriented_column(x, 320, orientation) * 2;
+                int yy = luma[source_x];
                 int strength = (yy - 16) * 192 /
                                (awb_y > 16 ? awb_y - 16 : 1);
 
                 if (strength < 0) strength = 0;
                 if (strength > 192) strength = 192;
 
-                int uu = ul[row[2*x + swap]] +
+                int uu = ul[row[source_x + swap]] +
                          auto_cb * strength / 256;
-                int vv = vl[row[2*x + 1 - swap]] +
+                int vv = vl[row[source_x + 1 - swap]] +
                          auto_cr * strength / 256;
 
                 u[i][x] = uu < 0 ? 0 : uu > 255 ? 255 : uu;
@@ -373,6 +398,7 @@ int main(int argc, char **argv)
     int fd = -1, result = 1;
     int streaming = 0;
     struct ae_state ae = { .fd = -1 };
+    enum v821_orientation orientation = read_orientation();
 
     const char *ae_query = getenv("QUERY_STRING");
     if (ae_query && strstr(ae_query, "ae=off"))
@@ -451,7 +477,9 @@ int main(int argc, char **argv)
         (fourcc >> 16) & 255, (fourcc >> 24) & 255, np);
 
     if (np != 1 || fmt.fmt.pix_mp.width != 640 ||
-        fmt.fmt.pix_mp.height != 360 || fourcc != V4L2_PIX_FMT_NV12) {
+        fmt.fmt.pix_mp.height != 360 || fourcc != V4L2_PIX_FMT_NV12 ||
+        (fmt.fmt.pix_mp.plane_fmt[0].bytesperline != 0 &&
+         fmt.fmt.pix_mp.plane_fmt[0].bytesperline != 640)) {
         fprintf(stderr, "Unexpected capture format\n");
         goto cleanup;
     }
@@ -569,7 +597,7 @@ int main(int argc, char **argv)
             awb_update(frame, now);
 
             if (now >= next_frame) {
-                encode_jpeg(frame, &jpeg, &jpeg_size);
+                encode_jpeg(frame, orientation, &jpeg, &jpeg_size);
                 next_frame = now + 100;
             }
         }
