@@ -14,6 +14,12 @@
   const narrowBreakpoint = getComputedStyle(document.documentElement).getPropertyValue("--mobile-navigation").trim();
   const narrow = matchMedia("(max-width: " + narrowBreakpoint + ")");
   const preview = $("preview");
+  const drawer = $("sidebar");
+  const menu = $("menu");
+  const workspace = document.querySelector(".workspace");
+  const skip = document.querySelector(".skip");
+  const backdrop = $("nav-backdrop");
+  let drawerOpen = false;
   let streamTimer, connectionTimer, streamGeneration = 0;
 
   function notify(message, tone = "neutral") {
@@ -41,6 +47,7 @@
     $("device-name").textContent = state.profile?.name || "Local camera";
     $("device-version").textContent = state.profile?.version || "Unavailable";
     const dimensions = state.profile?.dimensions;
+    $("viewfinder").style.setProperty("--preview-ratio", dimensions ? dimensions[0] / dimensions[1] : 16 / 9);
     $("video-spec").textContent = dimensions ? dimensions.join(" \u00d7 ") + " \u00b7 MJPEG" : "Preview format unavailable";
   }
   function viewing(route) { return route === "overview" || route === "live"; }
@@ -49,51 +56,72 @@
     if (viewing(state.route) && !viewing(route)) stopVideo();
     const open = viewing(route);
     $("watch").hidden = !open;
-    $("overview").hidden = route !== "overview";
+    $("page-overview").hidden = route !== "overview";
     $("lighting").hidden = route !== "live" || !state.profile?.features.illumination;
-    ["imaging", "diagnostics", "system"].forEach(id => { $(id).hidden = route !== id; });
+    ["imaging", "diagnostics", "system"].forEach(id => { $("page-" + id).hidden = route !== id; });
     const [title, heading, description] = routes[route];
     $("crumb").textContent = title;
     $("page-title").textContent = heading;
     $("page-description").textContent = description;
-    all("[data-route]").forEach(link => {
+    all("#navigation [data-route]").forEach(link => {
       if (link.dataset.route === route) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     });
     state.route = route;
   }
-  function setMenu(open) {
+  function setMenu(open, focusTarget = menu) {
+    if (drawerOpen === open) return;
+    drawerOpen = open;
     shell.classList.toggle("menu-open", open);
-    $("menu").setAttribute("aria-expanded", String(open));
-    $("menu").setAttribute("aria-label", open ? "Close menu" : "Open menu");
-    if (open) document.querySelector("#navigation a[aria-current]")?.focus();
+    document.documentElement.classList.toggle("navigation-open", open);
+    menu.setAttribute("aria-expanded", String(open));
+    backdrop.hidden = !open;
+    workspace.inert = open;
+    skip.inert = open;
+    if (open) {
+      drawer.setAttribute("role", "dialog");
+      drawer.setAttribute("aria-modal", "true");
+      drawer.setAttribute("aria-label", "Camera navigation");
+      $("menu-close").focus({preventScroll:true});
+    } else {
+      drawer.removeAttribute("role");
+      drawer.removeAttribute("aria-modal");
+      drawer.removeAttribute("aria-label");
+      focusTarget.focus({preventScroll:true});
+    }
   }
   function restoreRoute() { setRoute(location.hash.slice(1)); }
+  function navigate(route) {
+    const changesPage = route !== state.route;
+    if (changesPage) {
+      history.pushState(null, "", "#" + route);
+      setRoute(route);
+    }
+    setMenu(false, changesPage ? $("content") : menu);
+    if (changesPage) window.scrollTo(0, 0);
+  }
   addEventListener("hashchange", () => {
     if (location.hash === "#content") return;
-    const wasOpen = shell.classList.contains("menu-open");
     restoreRoute();
-    setMenu(false);
-    if (wasOpen) $("content").focus();
+    setMenu(false, $("content"));
   });
-  $("menu").addEventListener("click", () => setMenu(!shell.classList.contains("menu-open")));
-  document.querySelector("#navigation").addEventListener("click", event => {
-    if (narrow.matches && event.target.closest("a[data-route]")) {
-      setMenu(false);
-      $("content").focus();
-    }
-  });
-  document.addEventListener("pointerdown", event => {
-    if (shell.classList.contains("menu-open") && !$("sidebar").contains(event.target) && !$("menu").contains(event.target)) setMenu(false);
+  menu.addEventListener("click", () => setMenu(true));
+  $("menu-close").addEventListener("click", () => setMenu(false));
+  backdrop.addEventListener("click", () => setMenu(false));
+  drawer.addEventListener("click", event => {
+    const link = event.target.closest("a[data-route]");
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey ||
+        event.ctrlKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    navigate(link.dataset.route);
   });
   document.addEventListener("keydown", event => {
-    if (!shell.classList.contains("menu-open")) return;
+    if (!drawerOpen) return;
     if (event.key === "Escape") {
+      event.preventDefault();
       setMenu(false);
-      $("menu").focus();
-    }
-    if (event.key === "Tab") {
-      const focusable = all("#sidebar a").filter(link => !link.hidden);
+    } else if (event.key === "Tab") {
+      const focusable = all("a[href], button:not(:disabled)", drawer).filter(item => item.getClientRects().length);
       const edge = event.shiftKey ? focusable[0] : focusable.at(-1);
       if (document.activeElement === edge) {
         event.preventDefault();
@@ -101,7 +129,9 @@
       }
     }
   });
-  narrow.addEventListener("change", () => setMenu(false));
+  narrow.addEventListener("change", event => {
+    if (!event.matches) setMenu(false, document.querySelector("#navigation a[aria-current]") || $("content"));
+  });
   function collapse(value) {
     shell.classList.toggle("is-collapsed", value);
     $("collapse").setAttribute("aria-label", value ? "Expand sidebar" : "Collapse sidebar");
@@ -310,8 +340,7 @@
   });
   $("image-form").addEventListener("submit", event => {
     event.preventDefault();
-    location.hash = "#live";
-    setRoute("live");
+    navigate("live");
     startVideo(true);
   });
   async function saveOrientation(reset) {

@@ -16,18 +16,25 @@
   $("sample-dialog").addEventListener("close", () => {
     if ($("sample-dialog").returnValue === "confirm") notice("Fixture confirmation completed.");
   });
-  const setup = {
-    detect: [1, 20, "Checking the synthetic device profile.", "info"],
-    unsupported: [2, 25, "No verified profile matches. Installation cannot continue.", "warn"],
-    writing: [6, 65, "Writing and verifying the synthetic install slot.", "info"],
-    failed: [6, 65, "Verification failed. The fixture kept the previous slot.", "error"],
-    complete: [8, 100, "Synthetic health check passed.", "ok"]
+  const installationScenarios = {
+    detect: [1, "active", null, "Checking the synthetic device profile.", "info"],
+    unsupported: [2, "warning", 25, "No verified profile matches. Installation cannot continue.", "warn"],
+    writing: [6, "active", 65, "Writing and verifying the synthetic install slot.", "info"],
+    failed: [6, "failed", 65, "Verification failed because the synthetic payload checksum did not match. The fixture kept the previous slot.", "error"],
+    cancelled: [6, "cancelled", 0, "Installation cancelled before any writes. The previous fixture slot is unchanged.", "neutral"],
+    rollback: [6, "rollback", null, "Verifying and restoring the previous fixture slot.", "warn"],
+    restored: [6, "restored", 100, "Rollback verified. The previous fixture slot is active.", "ok"],
+    "rollback-failed": [6, "rollback-failed", 0, "Rollback failed because the previous slot could not be verified. No restoration is claimed.", "error"],
+    complete: [8, "completed", 100, "Synthetic health check passed.", "ok"]
   };
   function setupState() {
-    const [step, percent, message, tone] = setup[$("setup-state").value];
-    all("#sample-steps li").forEach((item, index) => index === step ?
-      item.setAttribute("aria-current", "step") : item.removeAttribute("aria-current"));
-    $("setup-progress").value = percent;
+    const [step, state, percent, message, tone] = installationScenarios[$("setup-state").value];
+    all("#sample-steps li").forEach((item, index) => {
+      OpenV821.installStep(item, index < step ? "completed" : index === step ? state : "pending");
+      if (index === step) item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
+    });
+    OpenV821.installProgress($("setup-progress"), state, percent);
     OpenV821.label($("setup-message"), message, tone);
   }
   $("setup-state").addEventListener("change", setupState);

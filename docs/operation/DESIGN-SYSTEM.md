@@ -67,7 +67,7 @@ The console does not poll status in the background or silently retry
 configuration writes. Restore the SSH tunnel, then use Refresh status and
 Start preview after a network interruption.
 
-The initial shell is 53,364 bytes (52.1 KiB) uncompressed, including
+The initial shell is 59,686 bytes (58.3 KiB) uncompressed, including
 HTML, CSS, JavaScript, profile JSON and SVG. The fixture image is separate.
 
 ## Regression checks
@@ -108,3 +108,23 @@ covers 3840Ãƒâ€”2160, 1920Ãƒâ€”1080, 1366Ãƒâ€”768, 768Ãƒ�
    following their own checklists. Keep radio provisioning, device diagnostics
    export, production installer activation and calibration control gated until
    their backends and failure paths are reviewed and exercised on hardware.
+
+## Operator refinement checks
+
+The old drawer logo used #overview, which also matched the Device health DOM
+section. In narrow Chrome the native anchor navigation jumped to that section.
+Ordinary focus restoration could also scroll to bring the menu trigger into
+view. Route names are now independent of element IDs, drawer dismissal restores
+focus without moving the viewport, and opening the drawer locks the document
+while allowing the drawer to scroll. Selecting a different page starts that
+page at the top.
+
+The failure examples on the component showcase use declared synthetic progress.
+The loopback installer uses only the last confirmed progress, and leaves
+operations indeterminate when the service supplies no intermediate values.
+The failure track remains visible in red at zero without drawing progress
+that was never reported.
+
+Chrome tests exercise desktop sizes of 3840 by 2160, 1920 by 1080, and 1366 by
+768, and touch-emulated sizes of 320 by 568, 360 by 800, 390 by 844, 412 by 915,
+and 768 by 1024. Physical phone testing remains open.

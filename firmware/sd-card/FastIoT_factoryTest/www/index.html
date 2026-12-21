@@ -14,8 +14,12 @@
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <div class="shell">
+  <div id="nav-backdrop" class="nav-backdrop" aria-hidden="true" hidden></div>
   <aside class="sidebar" id="sidebar">
-    <a class="brand" href="#overview"><span data-icon="logo"></span><span class="brand-text">Open<span>V821</span><small>Camera console</small></span></a>
+    <div class="sidebar-head">
+      <a class="brand" href="#overview" data-route="overview"><span data-icon="logo"></span><span class="brand-text">Open<span>V821</span><small>Camera console</small></span></a>
+      <button id="menu-close" class="icon-button menu-close" type="button" aria-label="Close navigation"><span data-icon="close"></span></button>
+    </div>
     <nav id="navigation" aria-label="Camera">
       <a href="#overview" data-route="overview" title="Overview"><span data-icon="grid"></span><span>Overview</span></a>
       <a href="#live" data-route="live" title="Live view"><span data-icon="video"></span><span>Live view</span></a>
@@ -32,7 +36,7 @@
   <div class="workspace">
     <header class="topbar">
       <div class="row">
-        <button id="menu" aria-controls="sidebar" aria-expanded="false" type="button" class="icon-button menu" aria-label="Open menu"><span data-icon="menu"></span></button>
+        <button id="menu" aria-controls="sidebar" aria-expanded="false" type="button" class="icon-button menu" aria-label="Open navigation"><span data-icon="menu"></span></button>
         <span class="crumb">Camera <span aria-hidden="true">/</span> <strong id="crumb">Overview</strong></span>
       </div>
       <div class="row top-actions"><span id="fixture-badge" class="pill fixture" hidden>Fixture preview</span><span id="connection" role="status" class="pill" data-tone="neutral">Connecting</span></div>
@@ -49,6 +53,7 @@
       <section id="watch" class="watch-grid" aria-label="Camera operation">
         <article id="video-card" class="panel video-card">
           <header class="panel-head"><div><h2><span data-icon="video"></span> Live preview</h2><p id="video-spec">Preview format unavailable</p></div><span class="pill" id="stream-status" role="status" data-tone="neutral">Paused</span></header>
+          <div class="viewfinder" id="viewfinder">
           <div class="video-surface" id="video-surface">
             <img id="preview" alt="Camera preview" hidden>
             <div id="stream-empty" class="video-empty"><span data-icon="video"></span><strong id="stream-message">Preview paused</strong></div>
@@ -58,6 +63,7 @@
             <button id="play" type="button" class="button primary"><span data-icon="play"></span><span>Start preview</span></button>
             <button id="pause" type="button" class="button secondary"><span data-icon="pause"></span> Pause</button>
           </div><button id="fullscreen" class="icon-button" aria-label="Fullscreen preview" title="Fullscreen preview" type="button"><span data-icon="expand"></span></button></footer>
+          </div>
         </article>
         <article class="panel ptz-card" id="ptz-card" data-cap="ptz" hidden>
           <header class="panel-head"><div><h2><span data-icon="cross"></span> Pan &amp; tilt</h2><p>Adjust the camera position</p></div></header>
@@ -78,7 +84,7 @@
           </div>
         </article>
       </section>
-      <section id="overview" aria-label="Device health" class="section-gap">
+      <section id="page-overview" aria-label="Device health" class="section-gap">
         <header class="section-head"><h2>Device health</h2><small>Last successful status snapshot</small></header>
         <div class="metric-grid">
           <article class="panel metric"><span data-icon="memory"></span><div><h3>Available memory</h3><strong id="memory">Unavailable</strong><small id="memory-detail">Linux-visible RAM</small></div></article>
@@ -91,7 +97,7 @@
         <header class="panel-head"><div><h2><span data-icon="sun"></span> Illumination</h2><p>Momentary lighting tests</p></div></header>
         <div class="panel-body row wrap"><button class="button secondary" type="button" data-endpoint="gpio" data-command="white-test">Test white LED</button><button class="button secondary" type="button" data-endpoint="gpio" data-command="ir-test">Test IR LED</button><button class="button secondary" type="button" data-endpoint="gpio" data-command="status">Read GPIO status</button></div>
       </section>
-      <section id="imaging" class="panel" hidden>
+      <section id="page-imaging" class="panel" hidden>
         <header class="panel-head"><div><h2><span data-icon="sliders"></span> Preview image</h2><p>Apply browser preview settings to the current stream.</p></div></header>
         <form id="image-form" class="panel-body form">
           <div class="field"><label for="red">Red balance <output id="red-value" for="red">0</output></label><input id="red" type="range" min="-40" max="40" value="0"></div>
@@ -110,11 +116,11 @@
           </form>
         </section>
       </section>
-      <section id="diagnostics" class="panel" hidden>
+      <section id="page-diagnostics" class="panel" hidden>
         <header class="panel-head"><div><h2><span data-icon="pulse"></span> Device status</h2><p>Runtime telemetry from the camera</p></div></header>
         <div class="panel-body"><dl class="data-list" id="diagnostic-data"></dl><details><summary>Controller output</summary><pre id="raw-output">No controller output yet.</pre></details></div>
       </section>
-      <section id="system" class="panel" hidden>
+      <section id="page-system" class="panel" hidden>
         <header class="panel-head"><div><h2><span data-icon="settings"></span> Console preferences</h2><p>Preferences are stored in this browser.</p></div></header>
         <div class="panel-body form"><div class="field"><label for="theme">Appearance</label><select id="theme" data-theme-select><option value="dark">Dark</option><option value="light">Light</option><option value="system">System preference</option></select></div>
           <details><summary>About OpenV821</summary><p>OpenV821 manages a single compatible camera through an authenticated SSH tunnel. Check the project's hardware compatibility notes before installing a development build.</p><a href="https://github.com/FlowStitch/OpenV821">OpenV821 project and licenses</a></details></div>
