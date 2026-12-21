@@ -1,6 +1,6 @@
 # Hardware qualification for OpenV821 v0.1.0-alpha
 
-The **offline audit failed** the ISP fallback reporting, SCP packaging, dashboard fail-closed and SD preset-write checks. **Physical qualification is pending.** The published v0.1.0-alpha remains the historical release. The original 40-file Camera-1 backup retained its original hashes. After operator approval, a separate 31.9 GB removable card was quick-formatted FAT32 and provisioned for Camera-1. The original working SD card and SPI flash remained untouched.
+The **offline audit failed** the ISP fallback reporting, SCP packaging, dashboard fail-closed and SD preset-write checks. **Physical qualification is in progress.** The published v0.1.0-alpha remains the historical release. The original 40-file Camera-1 backup retained its original hashes. After operator approval, a separate 31.9 GB removable card was quick-formatted FAT32 and provisioned for Camera-1. The original working SD card and SPI flash remained untouched.
 
 ## Reference and method
 
@@ -19,15 +19,15 @@ The **offline audit failed** the ISP fallback reporting, SCP packaging, dashboar
 | Reconstructed ISP module | Passed | Exact byte match, SHA-256 `c930d1d1f258ae4a802d975197fc40abee1feb4585b7b6a451632e39ed808e9d`. This verifies the file, with running-module provenance tracked separately. |
 | Patched ISP fallback reporting | Failed | The stock fallback satisfies the compound condition. The generic success message can follow a successful stock load. Both modules use the same kernel module name, so `lsmod` alone cannot qualify the patched ISP. |
 | BusyBox applet availability | Passed | The extracted stock BusyBox 1.33.2 filesystem contains links for `sh cat chmod cp grep ifconfig insmod ip kill ln ls mkdir mount mv rm rmdir rmmod sed sleep sync tr`. Factory and web use POSIX shell builtins for conditions, loops, redirection, arithmetic, string lengths, `umask` and `unset`. The main new applet is `tr` for removing CR from the Wi-Fi files. The web loader also adds uses of existing `mkdir`, `cp` and `chmod`. The stock Wi-Fi client is a separate executable. |
-| Actual stock BusyBox execution in QEMU | Not tested | The original RV32 ELF and target dynamic loader require an Andes vendor ISA extension. QEMU 8.2 stopped on that extension. Applet inventory and portable shell checks establish offline compatibility evidence. The device still needs to confirm command behavior, including `tr -d '\r'`, FAT32, and the legacy `ifconfig` output parsed by the startup script. |
+| Actual stock BusyBox execution in QEMU | Not tested | The original RV32 ELF and target dynamic loader require an Andes vendor ISA extension. QEMU 8.2 stopped on that extension. Applet inventory and portable shell checks establish offline compatibility evidence. Camera-1 booted successfully with the release scripts. The device still needs to exercise all remaining hardware command paths beyond startup, including `tr -d '\r'`, FAT32, and the legacy `ifconfig` output parsed by the startup script. |
 | Wi-Fi and SSH provisioning | Passed | The private tree contains the owner values and original operator key list. The startup reads one literal line per value, removes CR, checks lengths and placeholders, avoids sourcing Wi-Fi files, and copies the public keys and host key to RAM. The shipped Dropbear advertises the flags used for key-only access and port forwarding. Hardware association and network behavior remain open. |
 | SCP and SFTP | Failed | The SCP binary in the public SD root is byte-identical, but startup no longer copies it to executable storage. The reference copied it to `/tmp/scp`. The stock login profile and Dropbear root command path omit `/tmp`, so even the reference copy does not establish standard `scp -O` lookup. The extracted stock root and app filesystems have no SCP or SFTP-server helper. Default OpenSSH SCP uses SFTP and the shipped Dropbear expects an external `/usr/libexec/sftp-server`. Use the approved SSH shell for file streaming until a transfer protocol is verified on hardware. |
 | Dashboard RAM staging | Passed | The web loader copies the three supported CGI files and HTML to a root-owned RAM tree, sets permissions, then generates the per-boot token. BusyBox HTTP remains bound to camera loopback. Port 2223 permits local forwarding after SSH authentication. It also grants the associated operator a root SSH shell. The dashboard token is readable through the authenticated tunnel and is not a separate login credential. |
 | Dashboard CGI token failure | Failed | Both handlers compare against the output of reading the RAM token without first requiring a successful read and a nonempty value. If the token is lost or becomes unreadable, control requests can reach the command path without a valid token. Candidate coverage must confirm the handlers fail closed. |
-| PTZ loader, calibration and bounds | Passed | The loader, motor helper, calibration helper and persistence wrapper are byte-identical. The wrapper restores the saved driver coordinate only with valid ready state, checks position consistency, and marks state uncertain before movement. The core enforces X âˆ’800 through +800 and Y âˆ’450 through +150, and arrows request 50 steps. Driver counts require physical validation after missed steps, obstruction, stale state or power loss. |
+| PTZ loader, calibration and bounds | Passed | The loader, motor helper, calibration helper and persistence wrapper are byte-identical. The wrapper restores the saved driver coordinate only with valid ready state, checks position consistency, and marks state uncertain before movement. The core enforces X Ã¢Ë†â€™800 through +800 and Y Ã¢Ë†â€™450 through +150, and arrows request 50 steps. Driver counts require physical validation after missed steps, obstruction, stale state or power loss. |
 | PTZ preset writes | Failed | Moving the preset directory from RAM to FAT32 enables reboot persistence, but the script ignores directory creation and file-write errors and can announce a successful save even when storage fails. FAT32 also makes names case-insensitive. |
 | PTZ and GPIO handlers | Passed | The only published handler edits move the token lookup to RAM. Command dispatch, PTZ lock and stop handling, GPIO status and two-second lighting pulses retain the baseline behavior. The token error path is tracked above. |
-| Dashboard presentation | Passed | Only the preview label and sensor specification changed. The JavaScript and backend are byte-identical. 640Ã—360 is the MJPEG preview size. 1280Ã—720 at 30 FPS refers to the sensor and remains a hardware qualification step. |
+| Dashboard presentation | Passed | Only the preview label and sensor specification changed. The JavaScript and backend are byte-identical. 640Ãƒâ€”360 is the MJPEG preview size. 1280Ãƒâ€”720 at 30 FPS refers to the sensor and remains a hardware qualification step. |
 
 ## v0.1.1-alpha candidate verification
 
@@ -40,7 +40,7 @@ Repairs are on the [separate qualification branch](https://github.com/FlowStitch
 | RAM staging and authentication | Passed | Two fixture starts generated different tokens. The web daemon requested a loopback bind and the forwarding listener requested port 2223. Both control handlers rejected missing, empty and mismatched tokens, and dispatched valid fixture requests. |
 | PTZ bounds and safe preset writes | Passed | An out-of-range fixture request caused no motor-helper action. A valid preset saved successfully. A directory collision and a simulated replacement failure returned errors, preserved the prior preset, and left no temporary file. |
 | Stock applets for candidate changes | Passed | The stock filesystem also supplies `mktemp`. The tested shell uses POSIX constructs and standard BusyBox options. Actual execution on this camera remains pending. |
-| Candidate physical checks | Not tested | The public v0.1.0-alpha and the v0.1.1-alpha candidate have separate offline results. Neither has new hardware qualification from this audit. |
+| Candidate physical checks | Not tested | The public v0.1.0-alpha and the v0.1.1-alpha candidate have separate offline results. The candidate has yet to run on hardware. Initial v0.1.0-alpha checks appear below. |
 
 ## Physical test matrix
 
@@ -48,22 +48,22 @@ The bench record for the old development setup is reference evidence. Entries be
 
 | # | Check | Status |
 | --- | --- | --- |
-| 1 | SD startup and Wi-Fi association | Requires physical verification |
-| 2 | Key-only shell SSH on port 2222 | Not tested |
-| 3 | Dashboard tunnel through port 2223 and loopback-only HTTP | Not tested |
+| 1 | SD startup and Wi-Fi association | Passed |
+| 2 | Key-only shell SSH on port 2222 | Passed |
+| 3 | Dashboard tunnel through port 2223 and loopback-only HTTP | Passed |
 | 4 | Patched sensor and ISP actually load with positive provenance | Not tested |
-| 5 | Measure 1280Ã—720 sensor operation at 30 FPS | Not tested |
-| 6 | Decode live 640Ã—360 MJPEG frames | Not tested |
+| 5 | Measure 1280x720 sensor operation at 30 FPS | Passed |
+| 6 | Decode live 640x360 MJPEG frames | Passed |
 | 7 | Automatic exposure and gain under changing light | Requires physical verification |
 | 8 | Automatic white balance on reference scenes | Requires physical verification |
 | 9 | Manual red/blue and range controls | Requires physical verification |
-| 10 | Preview stop, restart and reconnect | Not tested |
+| 10 | Preview stop, restart and reconnect | Passed |
 | 11 | Small PTZ steps in all four directions | Requires physical verification |
 | 12 | Simultaneous pan and tilt | Requires physical verification |
-| 13 | Verify a software rejection before any mechanical stop | Requires physical verification |
+| 13 | Verify all four software limits without hitting mechanical stops | Passed |
 | 14 | Verify STOP during a controlled move | Requires physical verification |
-| 15 | Set a verified straight and level physical center | Requires physical verification |
-| 16 | Save and recall a test preset | Requires physical verification |
+| 15 | Set a verified straight and level physical center | Passed |
+| 16 | Save and recall a test preset | Passed |
 | 17 | White LED pulse, then restoration | Requires physical verification |
 | 18 | IR LED pulse, then restoration | Requires physical verification |
 | 19 | Verify position and preset persistence across reboot | Requires physical verification |
@@ -73,6 +73,17 @@ The bench record for the old development setup is reference evidence. Entries be
 | 23 | SSH process, memory, kernel log and frame-delivery stability | Not tested |
 
 Use a verified spare FAT32 card with the known-good card held aside for rollback. Confirm safe clearance for small motor movements, and use an internally consistent center and level before testing limits. Use one preview client while measuring; stop all clients before a sensor FPS check. Use the known capture path and the FPS helper. Do not probe broad controls on `/dev/video0` or issue IR-cut actuator commands. The original working card and SPI flash are outside the test.
+
+### Camera-1 results so far
+
+- Camera-1 booted the verified spare and associated with development Wi-Fi. Windows OpenSSH authenticated with the expected pinned host key on port 2222. A separate authenticated port 2223 tunnel reached the RAM dashboard token endpoint. The camera confirmed HTTP was bound to loopback.
+- All 17 shipped SD files and five active RAM dashboard files matched SHA-256 hashes calculated directly from the downloaded alpha. Both patched module files on the card matched. The expected sensor, ISP and video engine module names were loaded. The generic alpha startup message and shared module name leave the identity of the running ISP unproven. The runtime `/tmp/scp` helper was absent.
+- The known FPS helper used only `/dev/video4`. It negotiated 1280x720 at a 1/30-second driver interval and measured **30.034 FPS** over 300 frame intervals in 9.989 seconds with zero buffer errors.
+- After the operator stopped the browser preview, the independent tunnel decoded three 640x360 JPEGs, closed the preview connection, then decoded another three after reconnecting. No images were retained.
+- The operator confirmed the camera was physically straight and level before saving 0:0. The dashboard then completed eight 50-step moves encompassing both directions on both axes. A diagonal request reached 50:50. The PTZ controller saved and recalled that preset and returned to 0:0. The position and preset files on the test card matched expected values. Visual confirmation of direction and simultaneous motion was requested.
+- The PTZ core rejected four requests one step outside their respective limits, and the production wrapper rejected an out-of-range request. Position stayed at 0:0. The wrapper marked the state uncertain after the rejected command, so the confirmed 0:0 center was saved again.
+- White and IR control activated GPIO 104 and 103 respectively. Each started at 0, read 1 during its test pulse, and returned to 0. Optical confirmation was requested.
+- The initial memory sample showed 41,192 kB total and 25,736 kB available. The kernel log had zero matches for the sampled Oops, call-trace, out-of-memory, segmentation-fault and panic patterns. The sample covers startup only.
 
 ## Stability stages
 
@@ -352,7 +363,7 @@ The reference Wi-Fi values in the first diff are redacted. No executable binarie
  <main>
  <section class="panel">
  <h2>Camera Preview</h2>
-+<p>640 Ã— 360 software MJPEG</p>
++<p>640 Ãƒâ€” 360 software MJPEG</p>
  <div class="video" style="display:block;overflow:hidden">
  <img id="preview" alt="Camera preview" style="width:100%;height:100%;object-fit:contain">
  </div>
