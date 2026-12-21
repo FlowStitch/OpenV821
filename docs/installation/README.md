@@ -4,6 +4,41 @@
 
 Use a Q602S1A with the matching stock Q302S1A_V821B firmware and its intact SD startup hook. Keep the original card and private firmware backup available. Use a spare microSD card, card reader, stable camera power supply, a trusted 2.4 GHz WPA2-Personal network with DHCP, and a computer with OpenSSH and Python 3. The stock kernel supports VFAT. A single primary FAT32 partition is the recommended starting point. On a 64 GB card, use a formatter that can create FAT32 at that size or create a smaller FAT32 partition. Formatting erases the selected card.
 
+## OpenV821 Setup Wizard v0.1
+
+Run the wizard from the OpenV821 source checkout with Python 3.10 or later,
+Tkinter, and OpenSSH (`ssh`, `ssh-keygen`, and `ssh-keyscan` on PATH).
+Windows Python installations normally include Tkinter. On Linux, install your
+distribution's Tkinter and OpenSSH client packages if needed. Launch from a
+terminal so you can answer OpenSSH passphrase prompts.
+
+- Windows PowerShell: `py -3 scripts/setup_wizard.py`
+- Linux: `python3 scripts/setup_wizard.py`
+
+1. Select your local release ZIP and companion `.sha256` from the official
+   download, or paste the published digest. The wizard verifies the ZIP and
+   its internal checksums.
+2. Select either an original stock SPI image file, a folder containing both
+   matching stock modules, or a folder containing both matching patched
+   modules. The image option needs `unsquashfs` on PATH. On Windows without
+   that tool, prepare the modules with the stock-image command below in WSL and then
+   choose the patched module folder in the wizard.
+3. Choose the root of a mounted spare FAT32 card and enter your 2.4 GHz Wi-Fi
+   settings. Generate an Ed25519 operator key under your host's `.ssh`
+   directory or select an existing Ed25519 private key on the host.
+   Set a passphrase when generating a key. Only its public key goes on the
+   card. The Wi-Fi settings are stored as plaintext on the card.
+4. Review the exact volume and confirm deployment. The wizard uses the
+   existing filesystem and refuses any card with conflicting paths. Once
+   verification completes, safely eject the card. Boot the intended test
+   camera with that spare card and leave the stability-test camera and card
+   in service. Provisioning runs from SD and preserves the stock SPI firmware.
+5. Enter the camera's private DHCP IPv4 address or your private LAN subnet
+   (at most a /24). Enter the Ed25519 `SHA256:` fingerprint from the intended
+   camera's serial startup and select **Discover camera**. Select **Open
+   dashboard** after the match. Keep the wizard open to keep the SSH tunnel
+   running. The dashboard listens on a loopback port assigned on your host.
+
 ## Prepare the release
 
 1. Download the [release ZIP](https://github.com/FlowStitch/OpenV821/releases/download/v0.1.0-alpha/allwinner-v821-sd-v0.1.0-alpha.zip) and companion [SHA-256 checksum](https://github.com/FlowStitch/OpenV821/releases/download/v0.1.0-alpha/allwinner-v821-sd-v0.1.0-alpha.zip.sha256). On Linux or WSL, run `sha256sum -c allwinner-v821-sd-v0.1.0-alpha.zip.sha256` in the download folder. On Windows, run `Get-FileHash -Algorithm SHA256 .\allwinner-v821-sd-v0.1.0-alpha.zip` and compare the full digest with the checksum file.
