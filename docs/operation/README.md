@@ -10,7 +10,7 @@ Positive X is right and positive Y is up. Horizontal commands stay between −80
 
 For first-time calibration, set the camera pointing straight ahead and level using a safe position for that mechanism. Clear obstructions and avoid forcing a powered motor. Select **Calibrate 0:0 — Center & Level** with the view physically aligned and confirm. Verify direction with small moves. The stored position represents motor steps. Missed steps, obstruction or unexpected power loss can invalidate physical alignment. Recalibrate if the camera reports uncertain position or movement disagrees with the dashboard.
 
-Enter a preset name using up to 32 letters, digits, dashes or underscores. **Save** records the current position. **Recall** moves to that position and **List Presets** lists saved names. Position state and presets are private per-camera SD files. Recheck old presets if you change the center.
+Enter a preset name using up to 32 letters, digits, dashes or underscores. **Save** records the current position. **Recall** moves to that position and **List Presets** lists saved names. Position state and presets are private per-camera SD files. FAT32 preset names are case-insensitive. Recheck old presets if you change the center.
 
 ## Illumination and reboot
 

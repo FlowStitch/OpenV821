@@ -2,18 +2,62 @@
 
 PTZ=/tmp/v821-ptzctl
 LOCK=/tmp/v821-web.lock
+SETTINGS=/media/FastIoT_factoryTest/image-orientation
 
 printf 'Content-Type: text/plain\r\nCache-Control: no-store\r\n\r\n'
 
 [ "$REQUEST_METHOD" = POST ] || exit 1
 [ "${CONTENT_LENGTH:-0}" -le 256 ] 2>/dev/null || exit 1
 
-read -r TOKEN
-read -r CMD
-[ "$TOKEN" = "$(cat /tmp/v821-www/token.txt)" ] || {
+EXPECTED_TOKEN=$(cat /tmp/v821-www/token.txt) || exit 1
+[ -n "$EXPECTED_TOKEN" ] || exit 1
+IFS= read -r TOKEN || exit 1
+IFS= read -r CMD || exit 1
+[ "$TOKEN" = "$EXPECTED_TOKEN" ] || {
     echo "Unauthorized request"
     exit 1
 }
+
+valid_orientation() {
+    case "$1" in
+        normal,[01],[01]|horizontal,[01],[01]|vertical,[01],[01]|rotate180,[01],[01]) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+load_orientation() {
+    SETTINGS_VALUE=$(head -c 64 "$SETTINGS" 2>/dev/null)
+    valid_orientation "$SETTINGS_VALUE" || SETTINGS_VALUE=normal,0,0
+}
+
+case "$CMD" in
+    orientation:get)
+        load_orientation
+        printf '%s\n' "$SETTINGS_VALUE"
+        exit 0
+        ;;
+    orientation:set:*)
+        VALUE=${CMD#orientation:set:}
+        valid_orientation "$VALUE" || { echo "Invalid orientation"; exit 1; }
+        NEW=$(mktemp "$SETTINGS.tmp.XXXXXX") || { echo "Cannot stage orientation"; exit 1; }
+        trap 'rm -f "$NEW"' EXIT
+        if printf '%s\n' "$VALUE" > "$NEW" && fsync "$NEW" && mv -f "$NEW" "$SETTINGS"; then
+            printf '%s\n' "$VALUE"
+            exit 0
+        fi
+        echo "Cannot save orientation"
+        exit 1
+        ;;
+    left|right|up|down)
+        load_orientation
+        case "$CMD:$SETTINGS_VALUE" in
+            left:*,1,?) CMD=right ;;
+            right:*,1,?) CMD=left ;;
+            up:*,?,1) CMD=down ;;
+            down:*,?,1) CMD=up ;;
+        esac
+        ;;
+esac
 
 case "$CMD" in
     left|right|up|down|home|status|presets|center)
@@ -27,12 +71,12 @@ case "$CMD" in
         set -- "${CMD%%:*}" "$NAME"
         ;;
     stop)
-        if [ -f "$LOCK/pid" ]; then
-            kill -TERM "$(cat "$LOCK/pid")" 2>/dev/null
+        if "$PTZ" stop; then
+            echo "Stop requested"
+            exit 0
         fi
-        /tmp/v821-ptz stop
-        echo "Stop requested"
-        exit
+        echo "Stop failed"
+        exit 1
         ;;
     *)
         echo "Invalid command"
@@ -45,12 +89,9 @@ mkdir "$LOCK" 2>/dev/null || {
     exit 1
 }
 
-trap 'rm -f "$LOCK/pid"; rmdir "$LOCK"' EXIT
+trap 'rmdir "$LOCK"' EXIT
 
-"$PTZ" "$@" &
-PID=$!
-echo "$PID" > "$LOCK/pid"
-wait "$PID"
+"$PTZ" "$@"
 RESULT=$?
 if [ "$CMD" = center ] && [ "$RESULT" = 0 ]; then
     echo "Position: X=0 Y=0"

@@ -27,11 +27,24 @@ static int status(int fd)
 }
 
 
+static int stop_if_requested(int fd)
+{
+    const char *request = getenv("V821_PTZ_STOP_FILE");
+    if (!request || access(request, F_OK) < 0)
+        return 0;
+
+    if (ioctl(fd, MOTOR_STOP, 0) < 0)
+        perror("Motor stop");
+    return 1;
+}
+
 static int wait_idle(int fd)
 {
     int32_t st[5];
 
     for (int i = 0; i < 200; i++) {
+        if (stop_if_requested(fd))
+            return 1;
         if (ioctl(fd, MOTOR_STATUS, st) < 0) {
             perror("Motor status");
             ioctl(fd, MOTOR_STOP, 0);
@@ -155,7 +168,9 @@ int main(int argc, char **argv)
         data[0] = number(argv[2], -100, 100);
         data[1] = number(argv[3], -100, 100);
 
-        if (ioctl(fd, MOTOR_MOVE, data) < 0) {
+        if (stop_if_requested(fd)) {
+            ret = 1;
+        } else if (ioctl(fd, MOTOR_MOVE, data) < 0) {
             perror("Motor move");
             ret = 1;
         } else {

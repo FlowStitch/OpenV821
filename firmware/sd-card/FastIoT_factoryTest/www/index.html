@@ -74,6 +74,17 @@ oninput="document.getElementById('cbvalue').textContent=this.value">
 Expand color range
 </label>
 
+<label for="orientation">Video orientation</label>
+<select id="orientation">
+<option value="normal">Normal</option>
+<option value="vertical">Vertical flip</option>
+<option value="horizontal">Horizontal flip</option>
+<option value="rotate180">Rotate 180°</option>
+</select>
+<label><input type="checkbox" id="invert-pan" style="width:auto"> Invert horizontal PTZ arrows</label>
+<label><input type="checkbox" id="invert-tilt" style="width:auto"> Invert vertical PTZ arrows</label>
+<button id="save-orientation" onclick="saveOrientation()" disabled>Save orientation and PTZ direction</button>
+
 <div class="specs">
 <div><small>Processor</small>Allwinner V821</div>
 <div><small>Sensor mode</small>720p / 30 FPS</div>
@@ -183,6 +194,39 @@ async function send(cmd, endpoint='ptz') {
     }
 }
 
+async function orientationCommand(command) {
+    const response = await fetch('/cgi-bin/ptz', {
+        method:'POST', cache:'no-store', body:token+'\n'+command+'\n'
+    });
+    const fields = (await response.text()).trim().split(',');
+    if (!response.ok || fields.length !== 3 ||
+        !['normal','vertical','horizontal','rotate180'].includes(fields[0]) ||
+        !fields.slice(1).every(value=>value==='0' || value==='1')) {
+        throw new Error('Orientation settings are unavailable.');
+    }
+    document.getElementById('orientation').value=fields[0];
+    document.getElementById('invert-pan').checked=fields[1]==='1';
+    document.getElementById('invert-tilt').checked=fields[2]==='1';
+}
+
+async function saveOrientation() {
+    const button=document.getElementById('save-orientation');
+    const restart=!!document.getElementById('preview').getAttribute('src');
+    button.disabled=true;
+    try {
+        const values=[document.getElementById('orientation').value,
+            +document.getElementById('invert-pan').checked,
+            +document.getElementById('invert-tilt').checked];
+        await orientationCommand('orientation:set:'+values.join(','));
+        if(restart) startVideo();
+        document.getElementById('log').textContent='Orientation and PTZ direction saved.';
+    } catch(e) {
+        document.getElementById('log').textContent=e.message;
+    } finally {
+        button.disabled=false;
+    }
+}
+
 function preset(action){
     const name=document.getElementById('preset').value.trim();
     if(/^[a-zA-Z0-9_-]{1,32}$/.test(name)) send(action+':'+name);
@@ -194,7 +238,8 @@ fetch('/token.txt',{cache:'no-store'})
 .then(t=>{
     token=t.trim();
     startVideo();
-    send('status');
+    send('status').then(()=>orientationCommand('orientation:get'))
+        .catch(e=>document.getElementById('log').textContent=e.message);
 })
 .catch(()=>document.getElementById('log').textContent='Connection failed');
 </script>
