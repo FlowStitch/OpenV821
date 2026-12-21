@@ -6,7 +6,7 @@
       "baseline_bytes": 1834,
       "status": "included",
       "mode": "0755",
-      "note": "Per-camera Wi-Fi and public key provisioning; required module preflight."
+      "note": "Local provisioning, separate module status, SCP helper staging, and SSH listeners follow the Wi-Fi DHCP address."
     },
     {
       "path": "FastIoT_factoryTest/factory.sh.before-wb",
@@ -107,29 +107,29 @@
       "baseline_bytes": 66688,
       "status": "included",
       "mode": "0755",
-      "note": "Baseline file.",
-      "sha256": "537cd7bfb72cb946ad3fcdf475802ce6d2571831ecab1ba390b0f047a011e1b5"
+      "note": "Rebuilt RV32 helper handles STOP on the already-open motor device.",
+      "sha256": "9186f41c13f069310d94951267729afec92d3d32a008da181c9b756f88266485"
     },
     {
       "path": "FastIoT_factoryTest/tools/v821-ptzctl",
       "baseline_bytes": 2690,
       "status": "included",
       "mode": "0755",
-      "note": "Baseline file."
+      "note": "Cooperative STOP scoped to an active operation and verified partial position retained."
     },
     {
       "path": "FastIoT_factoryTest/tools/v821-ptzctl-core",
       "baseline_bytes": 2435,
       "status": "included",
       "mode": "0755",
-      "note": "Presets use a persistent SD directory."
+      "note": "Presets persist on SD with checked file writes and replacement."
     },
     {
       "path": "FastIoT_factoryTest/tools/web-load.sh",
       "baseline_bytes": 430,
       "status": "included",
       "mode": "0755",
-      "note": "CGI files and a per-boot dashboard token are staged in RAM."
+      "note": "CGI files and the per-boot token live in RAM. Factory startup manages both network listeners."
     },
     {
       "path": "FastIoT_factoryTest/v821-fps-720p",
@@ -150,7 +150,7 @@
       "baseline_bytes": 1049,
       "status": "included",
       "mode": "0755",
-      "note": "Uses the regenerated dashboard token in RAM."
+      "note": "Uses the regenerated RAM token and rejects missing or invalid tokens."
     },
     {
       "path": "FastIoT_factoryTest/www/cgi-bin/mjpeg",
@@ -189,7 +189,7 @@
       "baseline_bytes": 1184,
       "status": "included",
       "mode": "0755",
-      "note": "Uses the regenerated dashboard token in RAM."
+      "note": "RAM token required and STOP delegated to the operation owner."
     },
     {
       "path": "FastIoT_factoryTest/www/index.html",
@@ -287,6 +287,9 @@
     "docs/operation/README.md",
     "docs/recovery/README.md",
     "docs/research/BASELINE.md",
+    "docs/testing/HARDWARE-QUALIFICATION.md",
+    "docs/testing/QUALIFICATION-V0.1.1-ALPHA-2026-12-21.md",
+    "docs/testing/STABILITY-2026-12-20.md",
     "docs/troubleshooting/README.md",
     "firmware/configuration/authorized_keys.example",
     "firmware/configuration/wifi-passphrase.example",
@@ -307,6 +310,7 @@
     "src/video/v821-h3a.c",
     "src/video/v821-mjpeg-auto2.c",
     "tests/test_release.py",
+    "tests/test_runtime.py",
     "third-party/README.md",
     "third-party/busybox/LICENSE",
     "third-party/busybox/busybox-1.37.0.tar.bz2",

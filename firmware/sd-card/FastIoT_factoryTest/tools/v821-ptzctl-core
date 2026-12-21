@@ -39,7 +39,6 @@ stop() {
 trap stop INT TERM HUP
 
 getpos || exit 1
-mkdir -p "$PRESETS"
 
 case "$1" in
     status)
@@ -77,7 +76,17 @@ case "$1" in
         case "$2" in
             ''|*[!a-zA-Z0-9_-]*) exit 1 ;;
         esac
-        echo "$X $Y" > "$PRESETS/$2"
+        mkdir -p "$PRESETS" || exit 1
+        [ ! -d "$PRESETS/$2" ] || exit 1
+        TEMP=$(mktemp "$PRESETS/.preset.XXXXXX") || exit 1
+        if ! printf '%s %s
+' "$X" "$Y" > "$TEMP" ||
+            ! sync || ! mv -f "$TEMP" "$PRESETS/$2"; then
+            rm -f "$TEMP"
+            echo "Preset could not be saved"
+            exit 1
+        fi
+        sync || exit 1
         echo "Preset saved: $2 ($X,$Y)"
         exit 0
         ;;
@@ -89,8 +98,9 @@ case "$1" in
         read TX TY < "$PRESETS/$2"
         ;;
     presets)
+        [ -d "$PRESETS" ] || exit 0
         ls "$PRESETS"
-        exit 0
+        exit $?
         ;;
     *)
         echo "status | home | left | right | up | down"
@@ -111,6 +121,9 @@ fi
 echo "Target: X=$TX Y=$TY"
 
 while [ "$X" -ne "$TX" ] || [ "$Y" -ne "$TY" ]; do
+    if [ -n "${V821_PTZ_STOP_FILE:-}" ] && [ -f "$V821_PTZ_STOP_FILE" ]; then
+        stop
+    fi
     SX=$((TX-X))
     SY=$((TY-Y))
 

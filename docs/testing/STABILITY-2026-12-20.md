@@ -1,6 +1,6 @@
 # Camera-1 one-hour stability validation
 
-**Decision — CONDITIONAL PASS.** Camera-1 completed the one-hour baseline run with continuous observed MJPEG delivery, zero sampled SSH failures, no observed reboot, and no sustained material memory loss. Application and kernel visibility was limited to the saved probes. This is sufficient to begin supervised physical qualification of the v0.1.1-alpha candidate on a verified spare card with a rollback card available. Candidate hardware qualification remains pending.
+**Decision — CONDITIONAL PASS.** Camera-1 completed the one-hour baseline run with continuous observed MJPEG delivery, zero sampled SSH failures, no observed reboot, and no sustained material memory loss. Application and kernel visibility was limited to the saved probes. This is sufficient to begin supervised physical qualification of the v0.1.1-alpha candidate on a verified spare card with a rollback card available. The [December 21 candidate qualification report](QUALIFICATION-V0.1.1-ALPHA-2026-12-21.md) records the later supervised results.
 
 ## Completion and sample accounting
 
@@ -50,7 +50,7 @@ CPU utilization, load averages, and per-process memory were unmeasured. The host
 
 ## Qualification scope
 
-The [hardware qualification record](HARDWARE-QUALIFICATION.md) identifies this as the clean follow-up run on the v0.1.0-alpha baseline after an earlier controlled network interruption and manual recovery. These artifacts contain no deployed firmware hashes. The earlier in-flight STOP failure and the failure to recover SSH and MJPEG after a new DHCP lease remain separate baseline failures. Candidate commit [`a7e94cf`](https://github.com/FlowStitch/OpenV821/commit/a7e94cf) has offline coverage for the repairs. Supervised in-flight STOP and controlled Wi-Fi loss with a changed DHCP lease still need to demonstrate recovery of both SSH listeners and MJPEG on candidate hardware. The 24-hour and 72-hour stages remain untested.
+The [hardware qualification record](HARDWARE-QUALIFICATION.md) identifies this as the clean follow-up run on the v0.1.0-alpha baseline after an earlier controlled network interruption and manual recovery. These artifacts contain no deployed firmware hashes. The earlier in-flight STOP failure and the failure to recover SSH and MJPEG after a new DHCP lease remain separate baseline failures. The [later candidate qualification](QUALIFICATION-V0.1.1-ALPHA-2026-12-21.md) confirmed both repairs on Camera-1. The 24-hour and 72-hour stages remain untested.
 
 ## Source artifacts
 

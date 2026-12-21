@@ -1,10 +1,12 @@
 # OpenV821
 
-An independent, experimental, cloud-free camera platform for low-cost Allwinner V821 IP cameras. The current preview runs from microSD on the **Q602S1A** with its original Tina Linux firmware in SPI flash. This project has no affiliation with the camera manufacturer.
+An independent, experimental, cloud-free camera platform. This microSD preview was qualified on one **Q602S1A** Allwinner V821 camera with the matching stock Tina Linux firmware in SPI flash. This project has no affiliation with the camera manufacturer.
 
 ## Get the SD development preview
 
-Download the [SD deployment ZIP](https://github.com/FlowStitch/OpenV821/releases/download/v0.1.0-alpha/allwinner-v821-sd-v0.1.0-alpha.zip) and [SHA-256 checksum](https://github.com/FlowStitch/OpenV821/releases/download/v0.1.0-alpha/allwinner-v821-sd-v0.1.0-alpha.zip.sha256). The [installation guide](docs/installation/README.md) covers verification, preparation of two kernel modules from your own matching camera firmware, Wi-Fi provisioning, SSH keys, and first boot. The ZIP depends on that stock firmware and the stock SD startup hook.
+The **v0.1.1-alpha prerelease** fixes in-flight PTZ STOP and restores access to SSH, the dashboard, and MJPEG after a DHCP address change. Both supervised gates passed on Camera-1. [Physical qualification report](docs/testing/QUALIFICATION-V0.1.1-ALPHA-2026-12-21.md)
+
+Download the [SD deployment ZIP](https://github.com/FlowStitch/OpenV821/releases/download/v0.1.1-alpha/allwinner-v821-sd-v0.1.1-alpha.zip) and [SHA-256 checksum](https://github.com/FlowStitch/OpenV821/releases/download/v0.1.1-alpha/allwinner-v821-sd-v0.1.1-alpha.zip.sha256). The [installation guide](docs/installation/README.md) covers verification, preparation of two kernel modules from your own matching camera firmware, Wi-Fi provisioning, SSH keys, and first boot. The ZIP depends on that stock firmware and the stock SD startup hook.
 
 ## Development status
 
@@ -17,11 +19,11 @@ Download the [SD deployment ZIP](https://github.com/FlowStitch/OpenV821/releases
 | Lighting | White and IR LED tests. Mechanical IR-cut switching and automatic day/night are on the roadmap. |
 | Baseline | The patched ISP module loaded at startup. An all-day bench run retained a responsive preview and PTZ. The 40-file SD backup is the reference for this release. Long-term and multi-camera qualification remain open. |
 
-The release uses the same baseline camera binaries, with [sanitized startup and provisioning changes](CHANGELOG.md) checked offline. See the [hardware evidence](docs/hardware/README.md), [baseline and hashes](docs/research/BASELINE.md), and [file inventory](firmware/deployment-manifest.json).
+The release uses the runtime physically qualified at a7e94cf, including the rebuilt PTZ helper and the startup, dashboard, and preset fixes. [Changelog](CHANGELOG.md) See the [hardware evidence](docs/hardware/README.md), [baseline and hashes](docs/research/BASELINE.md), and [file inventory](firmware/deployment-manifest.json).
 
 ## Tested camera
 
-The Q602S1A reports internal identifier `Q302S1A_V821B` and platform `sun300iw1`. Its RISC-V V821 runs Linux 5.4.220 and BusyBox 1.33.2, with approximately 64 MB RAM, 8 MiB SPI NOR, an SP1405 MIPI CSI sensor, 2.4 GHz Wi-Fi, and a microSD slot tested with a nominal 64 GB card. The [hardware notes](docs/hardware/README.md) cover GPIO, the PCB and the evidence for each specification.
+The qualified Q602S1A reports internal identifier `Q302S1A_V821B` and platform `sun300iw1`. Its RISC-V V821 runs Linux 5.4.220 and BusyBox 1.33.2, with approximately 64 MB RAM, 8 MiB SPI NOR, an SP1405 MIPI CSI sensor, 2.4 GHz Wi-Fi, and a microSD slot tested with a nominal 64 GB card. The [hardware notes](docs/hardware/README.md) cover GPIO, the PCB and the evidence for each specification.
 
 https://www.aliexpress.us/item/3256810205420239.html
 
@@ -41,4 +43,4 @@ The early capture illustrates the development pipeline. Its settings and cadence
 - [Build userspace components and the SD ZIP](docs/installation/BUILDING.md)
 - [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-party notices](third-party/README.md)
 
-Keep the camera on a trusted, isolated Wi-Fi network. Firmware coverage currently centers on one camera revision. The current release has no native H.264 or RTSP/RTSPS stream, ONVIF support, audio, motion detection, or recording. It is intended for development use.
+Keep the camera on a trusted, isolated Wi-Fi network. Qualification covers one camera and the matching stock firmware image identified by the [module reconstruction map](firmware/patches/modules.json). Other V821 boards and firmware revisions remain unqualified. The current release has no native H.264 or RTSP/RTSPS stream, ONVIF support, audio, motion detection, or recording. It is intended for development use.

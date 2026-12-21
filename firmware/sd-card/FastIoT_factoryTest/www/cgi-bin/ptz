@@ -8,9 +8,11 @@ printf 'Content-Type: text/plain\r\nCache-Control: no-store\r\n\r\n'
 [ "$REQUEST_METHOD" = POST ] || exit 1
 [ "${CONTENT_LENGTH:-0}" -le 256 ] 2>/dev/null || exit 1
 
-read -r TOKEN
-read -r CMD
-[ "$TOKEN" = "$(cat /tmp/v821-www/token.txt)" ] || {
+EXPECTED_TOKEN=$(cat /tmp/v821-www/token.txt) || exit 1
+[ -n "$EXPECTED_TOKEN" ] || exit 1
+IFS= read -r TOKEN || exit 1
+IFS= read -r CMD || exit 1
+[ "$TOKEN" = "$EXPECTED_TOKEN" ] || {
     echo "Unauthorized request"
     exit 1
 }
@@ -27,12 +29,12 @@ case "$CMD" in
         set -- "${CMD%%:*}" "$NAME"
         ;;
     stop)
-        if [ -f "$LOCK/pid" ]; then
-            kill -TERM "$(cat "$LOCK/pid")" 2>/dev/null
+        if "$PTZ" stop; then
+            echo "Stop requested"
+            exit 0
         fi
-        /tmp/v821-ptz stop
-        echo "Stop requested"
-        exit
+        echo "Stop failed"
+        exit 1
         ;;
     *)
         echo "Invalid command"
@@ -45,12 +47,9 @@ mkdir "$LOCK" 2>/dev/null || {
     exit 1
 }
 
-trap 'rm -f "$LOCK/pid"; rmdir "$LOCK"' EXIT
+trap 'rmdir "$LOCK"' EXIT
 
-"$PTZ" "$@" &
-PID=$!
-echo "$PID" > "$LOCK/pid"
-wait "$PID"
+"$PTZ" "$@"
 RESULT=$?
 if [ "$CMD" = center ] && [ "$RESULT" = 0 ]; then
     echo "Position: X=0 Y=0"

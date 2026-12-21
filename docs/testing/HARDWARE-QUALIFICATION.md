@@ -29,7 +29,7 @@ The **offline audit failed** the ISP fallback reporting, SCP packaging, dashboar
 | PTZ and GPIO handlers | Passed | The only published handler edits move the token lookup to RAM. Command dispatch, PTZ lock and stop handling, GPIO status and two-second lighting pulses retain the baseline behavior. The token error path is tracked above. |
 | Dashboard presentation | Passed | Only the preview label and sensor specification changed. The JavaScript and backend are byte-identical. 640Ãƒ—360 is the MJPEG preview size. 1280Ãƒ—720 at 30 FPS refers to the sensor and remains a hardware qualification step. |
 
-## v0.1.1-alpha candidate verification
+## v0.1.1-alpha verification
 
 Repairs are on the [separate qualification branch](https://github.com/FlowStitch/OpenV821/tree/qualification/v0.1.1-alpha). Ten tests passed under WSL, including three archive and reconstruction tests and seven runtime tests using isolated shell and native C fixtures.
 
@@ -39,10 +39,10 @@ Repairs are on the [separate qualification branch](https://github.com/FlowStitch
 | Legacy SCP helper | Passed | The fixture confirmed the helper is copied with executable permissions. Standard SCP and SFTP transfers on the stock camera remain unqualified. |
 | RAM staging and authentication | Passed | Two fixture starts generated different tokens. The web daemon requested a loopback bind and the forwarding listener requested port 2223. Both control handlers rejected missing, empty and mismatched tokens, and dispatched valid fixture requests. |
 | PTZ bounds and safe preset writes | Passed | An out-of-range fixture request caused no motor-helper action. A valid preset saved successfully. A directory collision and a simulated replacement failure returned errors, preserved the prior preset, and left no temporary file. |
-| Stock applets for candidate changes | Passed | The stock filesystem also supplies `mktemp`. The tested shell uses POSIX constructs and standard BusyBox options. Actual execution on this camera remains pending. |
-| In-flight STOP regression | Passed offline | The native C fixture verified that the owner issued STOP on the same motor descriptor. The shell fixture verified operation-scoped cancellation and preservation of a checked intermediate position. The repaired RV32 helper was rebuilt. Candidate hardware confirmation is pending. |
-| SSH address-change recovery | Passed offline | The fixture removed the initial WLAN address, supplied a different DHCP address, and verified both SSH listeners rebound to the replacement address. The HTTP daemon remains local. Candidate hardware confirmation is pending. |
-| Candidate physical checks | Not tested | The public v0.1.0-alpha and the v0.1.1-alpha candidate have separate offline results. The candidate has yet to run on hardware. Initial v0.1.0-alpha checks appear below. |
+| Stock applets for candidate changes | Passed | The stock filesystem also supplies `mktemp`. The tested shell uses POSIX constructs and standard BusyBox options. The supervised candidate test exercised startup, PTZ, and WLAN address recovery on the documented stock firmware. |
+| In-flight STOP regression | Passed offline | The native C fixture verified that the owner issued STOP on the same motor descriptor. The shell fixture verified operation-scoped cancellation and preservation of a checked intermediate position. The repaired RV32 helper was rebuilt. The [supervised PTZ STOP trials](QUALIFICATION-V0.1.1-ALPHA-2026-12-21.md#gate-1--in-flight-ptz-stop) confirmed the repair on Camera-1. |
+| SSH address-change recovery | Passed offline | The fixture removed the initial WLAN address, supplied a different DHCP address, and verified both SSH listeners rebound to the replacement address. The HTTP daemon remains local. The [supervised DHCP recovery test](QUALIFICATION-V0.1.1-ALPHA-2026-12-21.md#gate-2--dhcp-recovery) confirmed the repair on Camera-1. |
+| v0.1.1-alpha physical checks | Passed on Camera-1 | Four in-flight PTZ STOP trials and a changed DHCP lease passed on the qualified runtime. See the [v0.1.1-alpha report](QUALIFICATION-V0.1.1-ALPHA-2026-12-21.md). The v0.1.0-alpha checks appear below. |
 
 ## Physical test matrix
 
@@ -99,7 +99,7 @@ Use a verified spare FAT32 card with the known-good card held aside for rollback
 | Stage | Status | Evidence required |
 | --- | --- | --- |
 | 15 minutes | Passed | 8,008 preview frames delivered, 27 sampled JPEGs decoded, zero stream errors, 16 successful SSH and PTZ status samples. Available memory 25,640 to 25,736 kB. No new sampled kernel error signatures. |
-| 1 hour | Conditional pass | [Completed one-hour baseline run](STABILITY-2026-12-20.md). All 231 SSH probes succeeded, 26,522 JPEGs were counted, and no restart or stream interruption was observed. Candidate physical qualification remains pending. |
+| 1 hour | Conditional pass | [Completed one-hour baseline run](STABILITY-2026-12-20.md). All 231 SSH probes succeeded, 26,522 JPEGs were counted, and no restart or stream interruption was observed. This was a v0.1.0-alpha baseline run. |
 | 24 hours | Not tested | The operator made Camera-1 available for the one-hour stage. |
 | 72 hours, if practical | Not tested | The operator made Camera-1 available for the one-hour stage. |
 

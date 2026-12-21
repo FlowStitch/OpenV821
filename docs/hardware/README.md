@@ -1,6 +1,6 @@
 # Q602S1A hardware
 
-The notes cover the single Q602S1A unit used for the baseline. Retail identification is owner-reported. The boot log identifies `Q302S1A_V821B` internally.
+The December 21 v0.1.1-alpha qualification covers one Q602S1A with the documented stock `Q302S1A_V821B` firmware revision and its original SD startup hook. The [stock image fingerprint](../../firmware/patches/modules.json) identifies the tested firmware. Other Allwinner V821 boards and firmware revisions are unqualified. [Physical qualification report](../testing/QUALIFICATION-V0.1.1-ALPHA-2026-12-21.md)
 
 | Item | Evidence and status |
 | --- | --- |
