@@ -97,8 +97,8 @@ Use a verified spare FAT32 card with the known-good card held aside for rollback
 
 | Stage | Status | Evidence required |
 | --- | --- | --- |
-| 15 minutes | In progress | Live frames, responsive SSH and PTZ, baseline and ending memory, kernel log changes. |
-| 1 hour | Not tested | Check frame delivery and reconnects, memory trend, process stability and controlled PTZ response. |
+| 15 minutes | Passed | 8,008 preview frames delivered, 27 sampled JPEGs decoded, zero stream errors, 16 successful SSH and PTZ status samples. Available memory 25,640 to 25,736 kB. No new sampled kernel error signatures. |
+| 1 hour | In progress | Check frame delivery and reconnects, memory trend, process stability and controlled PTZ response. |
 | 24 hours | Not tested | Record elapsed time, outages, representative frame and memory samples, new kernel errors, and scheduled supervised PTZ checks. |
 | 72 hours, if practical | Not tested | Extend the same monitoring with operator availability and a safe bench setup. |
 
