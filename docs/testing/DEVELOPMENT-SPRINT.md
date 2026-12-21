@@ -18,10 +18,10 @@ The local checkout was clean and all three branch heads matched their upstream r
 | AP provisioning | `development/network-provisioning` | PARTIALLY IMPLEMENTED | cca4321. Five transition tests plus three release regressions passed under WSL. Vendor AP and DHCP are present in stock artifacts. Backend radio, isolation, and browser provisioning await supervision. |
 | Native preparation and compatibility registry | `development/native-module-preparation` | IMPLEMENTED, HARDWARE QUALIFICATION PENDING | afde8ab. Eight WSL tests passed. Host and RV32 QEMU fixture produced the exact private reference pair. Production static RV32 utility and BusyBox applet cross-built. |
 | Browser installer and updates | `development/on-camera-installer` | PARTIALLY IMPLEMENTED | 3db294e. Fourteen WSL tests passed. Loopback fixture enforces signed manifests, browser authorization, safe staging, interrupted journal fallback, and rollback. Device CGI and live adapters remain open. |
-| Diagnostics | `development/diagnostics` | NOT STARTED | Need explicit export scope, consent, and private handling. |
+| Diagnostics | `development/diagnostics` | PARTIALLY IMPLEMENTED | 83c8578. Eight WSL tests passed. All three host export levels and issue template implemented. Native collection, authenticated browser download and live MTD qualification remain pending. |
 | Image orientation and PTZ direction | `development/image-orientation` | IMPLEMENTED, HARDWARE QUALIFICATION PENDING | 1def001. Eleven WSL tests and a decoded RV32 JPEG fixture under QEMU passed. Private overlay checksums verified. |
-| Color calibration | `development/color-calibration` | NOT STARTED | Algorithm testing can use synthetic fixtures. |
-| Resources and monitoring | `development/monitoring` | NOT STARTED | Use saved inputs and offline fixtures. |
+| Color calibration | `development/color-calibration` | IMPLEMENTED, HARDWARE QUALIFICATION PENDING | 2ceed1b. Seven tests each on Windows and WSL. Standalone host targets, ROI captures and held-out color error tested with fixtures. No physical calibration or profile import yet. |
+| Resources and monitoring | `development/monitoring` | IMPLEMENTED, HARDWARE QUALIFICATION PENDING | 4fcd21d. Five Windows tests passed with PowerShell and Pillow. WSL shell syntax passed. Reconciled stock boot and device-tree memory evidence, but no new camera session. |
 | H.264 and RTSP | `research/hardware-video-encoding` | NOT STARTED | Review existing ABI and library evidence. |
 | Board photographs | `documentation/camera1-hardware` | NOT STARTED | Optional after implementation priorities. |
 
