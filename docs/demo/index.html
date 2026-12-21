@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>OpenV821 Camera Console</title>
+<link rel="stylesheet" href="./ui/theme.css">
+<link rel="stylesheet" href="./ui/console.css">
+<script defer src="./ui/components.js"></script>
+<script defer src="./ui/api.js"></script>
+<script defer src="./ui/console.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="shell">
+  <div id="nav-backdrop" class="nav-backdrop" aria-hidden="true" hidden></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <a class="brand" href="#overview" data-route="overview"><span data-icon="logo"></span><span class="brand-text">Open<span>V821</span><small>Camera console</small></span></a>
+      <button id="menu-close" class="icon-button menu-close" type="button" aria-label="Close navigation"><span data-icon="close"></span></button>
+    </div>
+    <nav id="navigation" aria-label="Camera">
+      <a href="#overview" data-route="overview" title="Overview"><span data-icon="grid"></span><span>Overview</span></a>
+      <a href="#live" data-route="live" title="Live view"><span data-icon="video"></span><span>Live view</span></a>
+      <a href="#imaging" data-route="imaging" title="Imaging" data-cap="imaging"><span data-icon="sliders"></span><span>Imaging</span></a>
+      <a href="#diagnostics" data-route="diagnostics" title="Diagnostics"><span data-icon="pulse"></span><span>Diagnostics</span></a>
+      <a href="#system" data-route="system" title="System"><span data-icon="settings"></span><span>System</span></a>
+      <a href="./showcase.html" id="showcase-link" hidden title="Component showcase"><span data-icon="layers"></span><span>Component showcase</span></a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="device-tile"><span data-icon="chip"></span><div><strong id="device-name">Local camera</strong><small id="device-version">Development build</small></div></div>
+      <button id="collapse" class="nav-toggle" type="button" aria-label="Collapse sidebar" aria-expanded="true"><span data-icon="split"></span><span>Collapse sidebar</span></button>
+    </div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="row">
+        <button id="menu" aria-controls="sidebar" aria-expanded="false" type="button" class="icon-button menu" aria-label="Open navigation"><span data-icon="menu"></span></button>
+        <span class="crumb">Camera <span aria-hidden="true">/</span> <strong id="crumb">Overview</strong></span>
+      </div>
+      <div class="row top-actions"><span id="fixture-badge" class="pill fixture" hidden>Synthetic demo</span><span id="connection" role="status" class="pill" data-tone="neutral">Connecting</span></div>
+    </header>
+    <main id="content" tabindex="-1">
+      <header class="page-head">
+        <div><h1 id="page-title">Camera overview</h1><p id="page-description">Live video, movement, and device health.</p></div>
+        <button type="button" id="refresh" class="button secondary"><span data-icon="refresh"></span> Refresh status</button>
+      </header>
+      <div id="fixture-toolbar" class="fixture-toolbar panel row" hidden>
+        <label for="fixture-scenario">Synthetic fixture</label>
+        <select id="fixture-scenario"><option value="online">Online camera</option><option value="offline">Offline camera</option><option value="busy">Busy capture slot</option><option value="unsupported">Unsupported firmware</option><option value="auth">Missing or invalid session</option><option value="write">Configuration write fails</option></select>
+      </div>
+      <section id="watch" class="watch-grid" aria-label="Camera operation">
+        <article id="video-card" class="panel video-card">
+          <header class="panel-head"><div><h2><span data-icon="video"></span> Live preview</h2><p id="video-spec">Preview format unavailable</p></div><span class="pill" id="stream-status" role="status" data-tone="neutral">Paused</span></header>
+          <div class="viewfinder" id="viewfinder">
+          <div class="video-surface" id="video-surface">
+            <img id="preview" alt="Camera preview" hidden>
+            <div id="stream-empty" class="video-empty"><span data-icon="video"></span><strong id="stream-message">Preview paused</strong></div>
+            <span class="video-label" id="video-label" hidden>Synthetic still</span>
+          </div>
+          <footer class="video-controls"><div class="row wrap">
+            <button id="play" type="button" class="button primary"><span data-icon="play"></span><span>Start preview</span></button>
+            <button id="pause" type="button" class="button secondary"><span data-icon="pause"></span> Pause</button>
+          </div><button id="fullscreen" class="icon-button" aria-label="Fullscreen preview" title="Fullscreen preview" type="button"><span data-icon="expand"></span></button></footer>
+          </div>
+        </article>
+        <article class="panel ptz-card" id="ptz-card" data-cap="ptz" hidden>
+          <header class="panel-head"><div><h2><span data-icon="cross"></span> Pan &amp; tilt</h2><p>Adjust the camera position</p></div></header>
+          <div class="ptz-body">
+            <div class="position" aria-label="Current position"><div><span>Pan · X</span><strong id="pan">—</strong></div><div><span>Tilt · Y</span><strong id="tilt">—</strong></div></div>
+            <div class="dpad" aria-label="Direction controls" role="group">
+              <button type="button" class="direction up" data-command="up" aria-label="Tilt up"><span data-icon="up"></span></button>
+              <button type="button" class="direction left" data-command="left" aria-label="Pan left"><span data-icon="left"></span></button>
+              <button type="button" class="direction home" data-command="home" aria-label="Return to calibrated home"><span data-icon="home"></span></button>
+              <button type="button" class="direction right" data-command="right" aria-label="Pan right"><span data-icon="right"></span></button>
+              <button type="button" class="direction down" data-command="down" aria-label="Tilt down"><span data-icon="down"></span></button>
+            </div>
+            <span class="ptz-feedback" id="ptz-feedback" role="status" hidden></span>
+            <button id="emergency-stop" type="button" class="button danger" data-command="stop"><span data-icon="stop"></span> Stop movement</button>
+            <div class="preset-row" data-cap="presets" hidden><div class="field"><label for="presets">Position preset</label><select id="presets"><option value="">Select a preset</option></select></div><button id="recall" type="button" class="button secondary">Recall</button></div>
+            <button id="preset-open" type="button" class="text-button" data-cap="presets" hidden>Manage presets <span data-icon="right"></span></button>
+            <details id="ptz-advanced" data-cap="calibration" hidden><summary>Center and level calibration</summary><p>Physically align the camera before saving its current angle as home.</p><button class="button secondary" id="calibrate" type="button">Set current position as home</button></details>
+          </div>
+        </article>
+      </section>
+      <section id="page-overview" aria-label="Device health" class="section-gap">
+        <header class="section-head"><h2>Device health</h2><small>Last successful status snapshot</small></header>
+        <div class="metric-grid">
+          <article class="panel metric"><span data-icon="memory"></span><div><h3>Available memory</h3><strong id="memory">Unavailable</strong><small id="memory-detail">Linux-visible RAM</small></div></article>
+          <article class="panel metric"><span data-icon="clock"></span><div><h3>Uptime</h3><strong id="uptime">Unavailable</strong><small>Since last boot</small></div></article>
+          <article class="panel metric"><span data-icon="wifi"></span><div><h3>Network</h3><strong id="network">Unavailable</strong><small id="network-detail">Wi-Fi address</small></div></article>
+          <article class="panel metric"><span data-icon="chip"></span><div><h3>Image processor</h3><strong id="isp">Unavailable</strong><small id="isp-detail">Sensor and video engine</small></div></article>
+        </div>
+      </section>
+      <section id="lighting" class="panel section-gap" data-cap="illumination" hidden>
+        <header class="panel-head"><div><h2><span data-icon="sun"></span> Illumination</h2><p>Momentary lighting tests</p></div></header>
+        <div class="panel-body row wrap"><button class="button secondary" type="button" data-endpoint="gpio" data-command="white-test">Test white LED</button><button class="button secondary" type="button" data-endpoint="gpio" data-command="ir-test">Test IR LED</button><button class="button secondary" type="button" data-endpoint="gpio" data-command="status">Read GPIO status</button></div>
+      </section>
+      <section id="page-imaging" class="panel" hidden>
+        <header class="panel-head"><div><h2><span data-icon="sliders"></span> Preview image</h2><p>Apply browser preview settings to the current stream.</p></div></header>
+        <form id="image-form" class="panel-body form">
+          <div class="field"><label for="red">Red balance <output id="red-value" for="red">0</output></label><input id="red" type="range" min="-40" max="40" value="0"></div>
+          <div class="field"><label for="blue">Blue balance <output id="blue-value" for="blue">0</output></label><input id="blue" type="range" min="-40" max="40" value="0"></div>
+          <label class="switch"><input type="checkbox" id="range" checked><span>Expand color range</span></label>
+          <div class="row wrap"><button class="button primary" type="submit">Apply preview settings</button><button class="button secondary" type="reset">Restore defaults</button></div>
+        </form>
+        <section class="panel-body inset" id="orientation" data-cap="orientation" hidden>
+          <h2>Video orientation</h2><p>Flips change the encoded output. Pan and tilt inversion only changes the direction buttons.</p>
+          <form id="orientation-form" class="form">
+            <label class="switch"><input type="checkbox" name="horizontal"> Horizontal flip</label>
+            <label class="switch"><input type="checkbox" name="vertical"> Vertical flip</label>
+            <label class="switch"><input type="checkbox" name="pan"> Invert pan arrows</label>
+            <label class="switch"><input type="checkbox" name="tilt"> Invert tilt arrows</label>
+            <div class="row wrap"><button class="button primary" type="submit">Save orientation</button><button class="button secondary" id="reset-orientation" type="button">Reset video to normal</button></div>
+          </form>
+        </section>
+      </section>
+      <section id="page-diagnostics" class="panel" hidden>
+        <header class="panel-head"><div><h2><span data-icon="pulse"></span> Device status</h2><p>Runtime telemetry from the camera</p></div></header>
+        <div class="panel-body"><dl class="data-list" id="diagnostic-data"></dl><details><summary>Controller output</summary><pre id="raw-output">No controller output yet.</pre></details></div>
+      </section>
+      <section id="page-system" class="panel" hidden>
+        <header class="panel-head"><div><h2><span data-icon="settings"></span> Console preferences</h2><p>Preferences are stored in this browser.</p></div></header>
+        <div class="panel-body form"><div class="field"><label for="theme">Appearance</label><select id="theme" data-theme-select><option value="dark">Dark</option><option value="light">Light</option><option value="system">System preference</option></select></div>
+          <details><summary>About OpenV821</summary><p>OpenV821 manages a single compatible camera through an authenticated SSH tunnel. Check the project's hardware compatibility notes before installing a development build.</p><a href="https://github.com/FlowStitch/OpenV821">OpenV821 project and licenses</a></details></div>
+      </section>
+      <div class="notice" id="notice" role="status" aria-live="polite" hidden></div>
+    </main>
+  </div>
+</div>
+<dialog id="presets-dialog"><form id="preset-form" class="form"><h2>Save a position preset</h2><p>Save the camera’s current pan and tilt position.</p><div class="field"><label for="preset-name">Preset name</label><input type="text" id="preset-name" maxlength="32" pattern="[a-zA-Z0-9_\-]{1,32}" required autocomplete="off"><small>Use up to 32 letters, numbers, underscores, or hyphens.</small></div><div class="row wrap"><button class="button primary" type="submit">Save preset</button><button class="button secondary" data-close type="button">Cancel</button></div></form></dialog>
+<dialog id="calibration-dialog"><h2>Set this position as home?</h2><p>Confirm the camera is centered and level. This replaces its current calibration.</p><div class="row wrap"><button class="button primary" id="confirm-calibration" type="button">Set home position</button><button class="button secondary" data-close type="button">Cancel</button></div></dialog>
+</body>
+</html>
