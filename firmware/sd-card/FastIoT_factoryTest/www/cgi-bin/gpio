@@ -1,0 +1,47 @@
+#!/bin/sh
+
+printf 'Content-Type: text/plain\r\nCache-Control: no-store\r\n\r\n'
+
+[ "$REQUEST_METHOD" = POST ] || exit 1
+[ "${CONTENT_LENGTH:-0}" -le 256 ] 2>/dev/null || exit 1
+
+read -r TOKEN
+read -r CMD
+
+[ "$TOKEN" = "$(cat /tmp/v821-www/token.txt)" ] || exit 1
+
+case "$CMD" in
+    status)
+        for PIN in 79 97 98 102 103 104 118 119; do
+            printf 'GPIO %s: ' "$PIN"
+            cat "/sys/class/gpio/gpio$PIN/value"
+        done
+        exit 0
+        ;;
+    white-test) PIN=104 ;;
+    ir-test) PIN=103 ;;
+    *) echo "Invalid command"; exit 1 ;;
+esac
+
+GPIO=/sys/class/gpio/gpio$PIN
+[ "$(cat "$GPIO/direction")" = out ] || exit 1
+
+LOCK=/tmp/v821-gpio.lock
+mkdir "$LOCK" 2>/dev/null || {
+    echo "GPIO controller busy"
+    exit 1
+}
+
+OLD=$(cat "$GPIO/value") || {
+    rmdir "$LOCK"
+    exit 1
+}
+
+trap 'echo "$OLD" > "$GPIO/value"; rmdir "$LOCK"' EXIT
+trap 'exit 1' INT TERM HUP
+
+echo 1 > "$GPIO/value" || exit 1
+echo "GPIO $PIN activated"
+sleep 2
+echo "$OLD" > "$GPIO/value"
+echo "GPIO $PIN restored to previous state"

@@ -1,0 +1,68 @@
+#!/bin/sh
+
+PTZ=/tmp/v821-ptz
+ORIGIN=/tmp/v821-calibrate-origin
+
+getpos() {
+    S=$("$PTZ" status) || return 1
+    X=$(echo "$S" | sed -n 's/^X=\([-0-9]*\).*/\1/p')
+    Y=$(echo "$S" | sed -n 's/.* Y=\([-0-9]*\).*/\1/p')
+    [ -n "$X" ] && [ -n "$Y" ]
+}
+
+report() {
+    getpos || return 1
+    printf 'Relative X=%d Y=%d | Driver X=%d Y=%d\n' \
+        "$((X-OX))" "$((Y-OY))" "$X" "$Y"
+}
+
+if [ "$1" = "zero" ]; then
+    getpos || exit 1
+    echo "$X $Y" > "$ORIGIN"
+    echo "CENTER ESTABLISHED: X=0 Y=0"
+    exit 0
+fi
+
+[ -f "$ORIGIN" ] || {
+    echo "Establish center first using: $0 zero"
+    exit 1
+}
+
+read OX OY < "$ORIGIN"
+
+case "$1" in
+    right) AXIS=x+ ;;
+    left)  AXIS=x- ;;
+    up)    AXIS=y+ ;;
+    down)  AXIS=y- ;;
+    status) report; exit ;;
+    *) echo "Usage: $0 zero|right|left|up|down|status"; exit 1 ;;
+esac
+
+stop() {
+    "$PTZ" stop >/dev/null 2>&1
+    echo
+    echo "CALIBRATION STOPPED"
+    report
+    exit 0
+}
+
+trap stop INT TERM
+
+echo "Moving $1 by 100 steps per cycle."
+echo "Press Ctrl+C to stop."
+report || exit 1
+
+while true; do
+    OLDX=$X
+    OLDY=$Y
+    "$PTZ" "$AXIS" 100 >/dev/null || stop
+    report || stop
+
+    if [ "$X" = "$OLDX" ] && [ "$Y" = "$OLDY" ]; then
+        echo "Driver coordinate limit reached."
+        stop
+    fi
+
+    sleep 2
+done

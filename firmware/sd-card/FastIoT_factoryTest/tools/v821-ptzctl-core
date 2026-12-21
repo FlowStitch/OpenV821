@@ -1,0 +1,135 @@
+#!/bin/sh
+
+PTZ=/tmp/v821-ptz
+ORIGIN=/tmp/v821-calibrate-origin
+PRESETS=/media/FastIoT_factoryTest/tools/ptz-presets
+
+XMIN=-800
+XMAX=800
+YMIN=-450
+YMAX=150
+
+[ -f "$ORIGIN" ] || {
+    echo "Calibration required"
+    exit 1
+}
+
+read OX OY < "$ORIGIN"
+
+getpos() {
+    S=$("$PTZ" status) || return 1
+    DX=$(echo "$S" | sed -n 's/^X=\([-0-9]*\).*/\1/p')
+    DY=$(echo "$S" | sed -n 's/.* Y=\([-0-9]*\).*/\1/p')
+    [ -n "$DX" ] && [ -n "$DY" ] || return 1
+    X=$((DX-OX))
+    Y=$((DY-OY))
+}
+
+report() {
+    echo "Position: X=$X Y=$Y"
+}
+
+stop() {
+    "$PTZ" stop >/dev/null 2>&1
+    echo "STOPPED"
+    getpos && report
+    exit 1
+}
+
+trap stop INT TERM HUP
+
+getpos || exit 1
+mkdir -p "$PRESETS"
+
+case "$1" in
+    status)
+        report
+        exit 0
+        ;;
+    stop)
+        stop
+        ;;
+    home)
+        TX=0
+        TY=0
+        ;;
+    left)
+        TX=$((X-50))
+        TY=$Y
+        ;;
+    right)
+        TX=$((X+50))
+        TY=$Y
+        ;;
+    up)
+        TX=$X
+        TY=$((Y+50))
+        ;;
+    down)
+        TX=$X
+        TY=$((Y-50))
+        ;;
+    goto)
+        TX=$2
+        TY=$3
+        ;;
+    save)
+        case "$2" in
+            ''|*[!a-zA-Z0-9_-]*) exit 1 ;;
+        esac
+        echo "$X $Y" > "$PRESETS/$2"
+        echo "Preset saved: $2 ($X,$Y)"
+        exit 0
+        ;;
+    recall)
+        case "$2" in
+            ''|*[!a-zA-Z0-9_-]*) exit 1 ;;
+        esac
+        [ -f "$PRESETS/$2" ] || exit 1
+        read TX TY < "$PRESETS/$2"
+        ;;
+    presets)
+        ls "$PRESETS"
+        exit 0
+        ;;
+    *)
+        echo "status | home | left | right | up | down"
+        echo "goto X Y | stop | save NAME | recall NAME | presets"
+        exit 1
+        ;;
+esac
+
+echo "$TX" | grep -qE '^-?[0-9]+$' || exit 1
+echo "$TY" | grep -qE '^-?[0-9]+$' || exit 1
+
+if [ "$TX" -lt "$XMIN" ] || [ "$TX" -gt "$XMAX" ] ||
+   [ "$TY" -lt "$YMIN" ] || [ "$TY" -gt "$YMAX" ]; then
+    echo "REJECTED: target exceeds calibrated limits"
+    exit 1
+fi
+
+echo "Target: X=$TX Y=$TY"
+
+while [ "$X" -ne "$TX" ] || [ "$Y" -ne "$TY" ]; do
+    SX=$((TX-X))
+    SY=$((TY-Y))
+
+    [ "$SX" -gt 100 ] && SX=100
+    [ "$SX" -lt -100 ] && SX=-100
+    [ "$SY" -gt 100 ] && SY=100
+    [ "$SY" -lt -100 ] && SY=-100
+
+    EX=$((X+SX))
+    EY=$((Y+SY))
+
+    "$PTZ" move "$SX" "$SY" >/dev/null || stop
+    getpos || stop
+    report
+
+    if [ "$X" -ne "$EX" ] || [ "$Y" -ne "$EY" ]; then
+        echo "Unexpected position"
+        stop
+    fi
+done
+
+echo "TARGET REACHED"

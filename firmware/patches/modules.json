@@ -1,0 +1,64 @@
+{
+  "stock_image": {
+    "sha256": "70c66e7da04eac386df5a08482b509c05de87ea1198c2ac7d69407044ff59b93",
+    "squashfs_offset": 5349376
+  },
+  "modules": [
+    {
+      "source": "sp1405_mipi.ko",
+      "output": "sp1405_mipi_30fps.ko",
+      "stock_sha256": "e6ae5fbf5cd24c6f61f295b5154d341cb60ef86b075bbc04e7cf3055f542f16d",
+      "patched_sha256": "77f2c0906174e5caa9e5dde69dc618f9d064918637e623d647ff5ee5754224a2",
+      "changes": [
+        [
+          7338,
+          6,
+          3
+        ],
+        [
+          7342,
+          86,
+          43
+        ],
+        [
+          8048,
+          86,
+          43
+        ],
+        [
+          8049,
+          6,
+          3
+        ],
+        [
+          8060,
+          15,
+          30
+        ],
+        [
+          8084,
+          96,
+          176
+        ],
+        [
+          8085,
+          101,
+          50
+        ]
+      ]
+    },
+    {
+      "source": "vin_v4l2.ko",
+      "output": "vin_v4l2-wb.ko",
+      "stock_sha256": "759335c304cc001ee12a9da6218851e28daaf413fd080595952fdd440aa1f67c",
+      "patched_sha256": "c930d1d1f258ae4a802d975197fc40abee1feb4585b7b6a451632e39ed808e9d",
+      "changes": [
+        [
+          110676,
+          196,
+          64
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V821 Camera Console</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c1118;color:#e5edf7;font:15px system-ui}
+header{padding:22px 30px;border-bottom:1px solid #263244;background:#111926}
+header h1{font-size:22px;margin:0 0 5px}
+header span{color:#91a4bc;font-size:13px}
+main{max-width:1250px;margin:auto;padding:24px;display:grid;grid-template-columns:1.6fr 1fr;gap:20px}
+.panel{background:#151e2b;border:1px solid #293647;border-radius:12px;padding:22px}
+h2{font-size:17px;margin:0 0 18px}
+.video{aspect-ratio:16/9;background:#080d13;border:1px solid #273345;border-radius:8px;display:grid;place-content:center;text-align:center;color:#8193a9}
+.video strong{font-size:20px;color:#c5d2df}
+.position{display:flex;justify-content:space-around;background:#0c141f;border-radius:8px;padding:20px;margin-bottom:20px}
+.position div{text-align:center}
+.position strong{display:block;font-size:32px;color:#51c9b1}
+.position span{color:#a4b5c9;font-size:12px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:290px;margin:0 auto 20px}
+button,input{font:inherit;border-radius:7px;border:1px solid #34465a;padding:13px}
+button{background:#223146;color:#e5edf7;cursor:pointer}
+button:hover{background:#334c68}
+button:disabled{opacity:.4;cursor:wait}
+.pad button{height:65px;font-size:24px}
+.home{font-size:15px!important;background:#254e53}
+.stop{background:#8d2636;width:100%;font-weight:bold;margin-bottom:20px}
+.stop:hover{background:#aa3040}
+input{width:100%;background:#0c141f;color:white;margin-bottom:8px}
+.actions{display:flex;gap:8px;margin-bottom:12px}
+.actions button{flex:1}
+pre{background:#090f16;padding:15px;border-radius:8px;color:#85d5b9;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;min-height:100px;max-height:300px;overflow:auto}
+.specs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.specs div{background:#0e1722;padding:15px;border-radius:8px}
+.specs small{display:block;color:#8193a9;margin-bottom:7px}
+@media(max-width:760px){main{grid-template-columns:1fr;padding:12px}}
+</style>
+</head>
+
+<body>
+<header>
+<h1>V821 Camera Console</h1>
+<span>Independent firmware development</span>
+</header>
+
+<main>
+<section class="panel">
+<h2>Camera Preview</h2>
+<p>640 × 360 software MJPEG</p>
+<div class="video" style="display:block;overflow:hidden">
+<img id="preview" alt="Camera preview" style="width:100%;height:100%;object-fit:contain">
+</div>
+
+<div class="actions" style="margin-top:12px">
+<button onclick="startVideo()">Start / Apply Settings</button>
+<button onclick="stopVideo()">Stop Video</button>
+</div>
+
+<h2>Image Adjustments</h2>
+
+<label>Red balance: <span id="crvalue">0</span></label>
+<input type="range" id="cr" min="-40" max="40" value="0"
+oninput="document.getElementById('crvalue').textContent=this.value">
+
+<label>Blue balance: <span id="cbvalue">0</span></label>
+<input type="range" id="cb" min="-40" max="40" value="0"
+oninput="document.getElementById('cbvalue').textContent=this.value">
+
+<label>
+<input type="checkbox" id="expand" checked style="width:auto">
+Expand color range
+</label>
+
+<div class="specs">
+<div><small>Processor</small>Allwinner V821</div>
+<div><small>Sensor mode</small>720p / 30 FPS</div>
+<div><small>Pan limits</small>-800 / +800</div>
+<div><small>Tilt limits</small>-450 / +150</div>
+</div>
+
+<h2 style="margin-top:24px">Controller Output</h2>
+<pre id="log">Connecting...</pre>
+</section>
+
+<section class="panel">
+<h2>Pan &amp; Tilt</h2>
+<div class="position">
+<div><span>PAN X</span><strong id="x">--</strong></div>
+<div><span>TILT Y</span><strong id="y">--</strong></div>
+</div>
+
+<div class="pad">
+<span></span>
+<button onclick="send('up')" aria-label="Tilt up">&#8593;</button>
+<span></span>
+
+<button onclick="send('left')" aria-label="Pan left">&#8592;</button>
+<button class="home" onclick="send('home')">HOME</button>
+<button onclick="send('right')" aria-label="Pan right">&#8594;</button>
+
+<span></span>
+<button onclick="send('down')" aria-label="Tilt down">&#8595;</button>
+<span></span>
+</div>
+
+<button style="width:100%;background:#254e53;margin-bottom:12px" onclick="if(confirm(&quot;Is the camera pointing straight forward and level? Save this position as the new 0:0 center?&quot;)) send(&quot;center&quot;)">Calibrate 0:0 — Center &amp; Level</button>
+<button class="stop" id="stop" onclick="send('stop')">STOP</button>
+
+<h2>Lighting &amp; GPIO</h2><div class="actions"><button onclick="send('white-test','gpio')">White LED</button><button onclick="send('ir-test','gpio')">IR LED</button></div><div class="actions"><button onclick="send('status','gpio')">Read GPIO Status</button></div>
+<h2>Position Presets</h2>
+<input id="preset" placeholder="Preset name" maxlength="32">
+<div class="actions">
+<button onclick="preset('save')">Save</button>
+<button onclick="preset('recall')">Recall</button>
+</div>
+<div class="actions">
+<button onclick="send('presets')">List Presets</button>
+<button onclick="send('status')">Refresh</button>
+</div>
+</section>
+</main>
+
+<script>
+let videoTimer;
+
+function stopVideo(){
+    clearTimeout(videoTimer);
+    document.getElementById("preview").removeAttribute("src");
+}
+
+function startVideo(){
+    stopVideo();
+
+    videoTimer=setTimeout(()=>{
+        const cr=document.getElementById("cr").value;
+        const cb=document.getElementById("cb").value;
+        const range=document.getElementById("expand").checked?"expand":"normal";
+
+        document.getElementById("preview").src=
+            "/cgi-bin/mjpeg?range="+range+"&cr="+cr+"&cb="+cb+"&t="+Date.now();
+    },750);
+}
+let token = '';
+let busy = false;
+
+async function send(cmd, endpoint='ptz') {
+    if(busy && cmd !== 'stop') return;
+
+    const movement = cmd !== 'stop';
+
+    if(movement){
+        busy = true;
+        document.querySelectorAll('button:not(#stop)').forEach(b=>b.disabled=true);
+    }
+
+    try {
+        const r = await fetch('/cgi-bin/'+endpoint, {
+            method:'POST',
+            cache:'no-store',
+            body:token+'\n'+cmd+'\n'
+        });
+
+        const output = await r.text();
+        document.getElementById('log').textContent = output;
+
+        const matches = [...output.matchAll(/X=(-?\d+)\s+Y=(-?\d+)/g)];
+        if(matches.length){
+            const p=matches[matches.length-1];
+            document.getElementById('x').textContent=p[1];
+            document.getElementById('y').textContent=p[2];
+        }
+
+    } catch(e) {
+        document.getElementById('log').textContent = 'Connection error: '+e.message;
+    } finally {
+        if(movement){
+            busy=false;
+            document.querySelectorAll('button').forEach(b=>b.disabled=false);
+        }
+    }
+}
+
+function preset(action){
+    const name=document.getElementById('preset').value.trim();
+    if(/^[a-zA-Z0-9_-]{1,32}$/.test(name)) send(action+':'+name);
+    else alert('Enter a valid preset name');
+}
+
+fetch('/token.txt',{cache:'no-store'})
+.then(r=>r.text())
+.then(t=>{
+    token=t.trim();
+    startVideo();
+    send('status');
+})
+.catch(()=>document.getElementById('log').textContent='Connection failed');
+</script>
+
+</body>
+</html>

@@ -1,0 +1,58 @@
+#!/bin/sh
+
+PTZ=/tmp/v821-ptzctl
+LOCK=/tmp/v821-web.lock
+
+printf 'Content-Type: text/plain\r\nCache-Control: no-store\r\n\r\n'
+
+[ "$REQUEST_METHOD" = POST ] || exit 1
+[ "${CONTENT_LENGTH:-0}" -le 256 ] 2>/dev/null || exit 1
+
+read -r TOKEN
+read -r CMD
+[ "$TOKEN" = "$(cat /tmp/v821-www/token.txt)" ] || {
+    echo "Unauthorized request"
+    exit 1
+}
+
+case "$CMD" in
+    left|right|up|down|home|status|presets|center)
+        set -- "$CMD"
+        ;;
+    save:*|recall:*)
+        NAME=${CMD#*:}
+        case "$NAME" in
+            ''|*[!a-zA-Z0-9_-]*) exit 1 ;;
+        esac
+        set -- "${CMD%%:*}" "$NAME"
+        ;;
+    stop)
+        if [ -f "$LOCK/pid" ]; then
+            kill -TERM "$(cat "$LOCK/pid")" 2>/dev/null
+        fi
+        /tmp/v821-ptz stop
+        echo "Stop requested"
+        exit
+        ;;
+    *)
+        echo "Invalid command"
+        exit 1
+        ;;
+esac
+
+mkdir "$LOCK" 2>/dev/null || {
+    echo "Controller busy"
+    exit 1
+}
+
+trap 'rm -f "$LOCK/pid"; rmdir "$LOCK"' EXIT
+
+"$PTZ" "$@" &
+PID=$!
+echo "$PID" > "$LOCK/pid"
+wait "$PID"
+RESULT=$?
+if [ "$CMD" = center ] && [ "$RESULT" = 0 ]; then
+    echo "Position: X=0 Y=0"
+fi
+exit "$RESULT"

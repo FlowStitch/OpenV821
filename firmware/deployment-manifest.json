@@ -1,0 +1,319 @@
+{
+  "baseline_date": "2026-12-18",
+  "baseline": [
+    {
+      "path": "FastIoT_factoryTest/factory.sh",
+      "baseline_bytes": 1834,
+      "status": "included",
+      "mode": "0755",
+      "note": "Per-camera Wi-Fi and public key provisioning; required module preflight."
+    },
+    {
+      "path": "FastIoT_factoryTest/factory.sh.before-wb",
+      "baseline_bytes": 1797,
+      "status": "intentionally excluded",
+      "note": "Superseded development artifact or unused experimental helper."
+    },
+    {
+      "path": "FastIoT_factoryTest/factory.sh.ptz-backup",
+      "baseline_bytes": 1679,
+      "status": "intentionally excluded",
+      "note": "Superseded development artifact or unused experimental helper."
+    },
+    {
+      "path": "FastIoT_factoryTest/factory.sh.web-backup",
+      "baseline_bytes": 1735,
+      "status": "intentionally excluded",
+      "note": "Superseded development artifact or unused experimental helper."
+    },
+    {
+      "path": "FastIoT_factoryTest/host_ed25519_key",
+      "baseline_bytes": 83,
+      "status": "regenerated",
+      "note": "Unique private SSH host key generated on camera."
+    },
+    {
+      "path": "FastIoT_factoryTest/isp-oops.log",
+      "baseline_bytes": 31276,
+      "status": "intentionally excluded",
+      "note": "Private debug log."
+    },
+    {
+      "path": "FastIoT_factoryTest/sp1405_mipi_30fps.ko",
+      "baseline_bytes": 22508,
+      "status": "externally required",
+      "note": "Reconstruct with owner-supplied stock files and prepare_modules.py."
+    },
+    {
+      "path": "FastIoT_factoryTest/tools/index.html.pre-calibration",
+      "baseline_bytes": 6923,
+      "status": "intentionally excluded",
+      "note": "Superseded development artifact or unused experimental helper."
+    },
+    {
+      "path": "FastIoT_factoryTest/tools/mjpeg-before-awb2",
+      "baseline_bytes": 613656,
+      "status": "intentionally excluded",
+      "note": "Superseded development artifact or unused experimental helper."
+    },
+    {
+      "path": "FastIoT_factoryTest/tools/mjpeg-original",
+      "baseline_bytes": 390272,
+      "status": "intentionally excluded",
+      "note": "Superseded development artifact or unused experimental helper."
+    },
+    {
+      "path": "FastIoT_factoryTest/tools/ptz-cgi.pre-calibration",
+      "baseline_bytes": 1070,
+      "status": "intentionally excluded",
+      "note": "Superseded development artifact or unused experimental helper."
+    },
+    {
+      "path": "FastIoT_factoryTest/tools/ptz-load.sh",
+      "baseline_bytes": 254,
+      "status": "included",
+      "mode": "0755",
+      "note": "Baseline file."
+    },
+    {
+      "path": "FastIoT_factoryTest/tools/ptz-position",
+      "baseline_bytes": 10,
+      "status": "regenerated",
+      "note": "Per-camera state written after alignment."
+    },
+    {
+      "path": "FastIoT_factoryTest/tools/ptz-presets/test",
+      "baseline_bytes": 9,
+      "status": "intentionally excluded",
+      "note": "Device-specific preset."
+    },
+    {
+      "path": "FastIoT_factoryTest/tools/v821-calibrate",
+      "baseline_bytes": 1284,
+      "status": "included",
+      "mode": "0755",
+      "note": "Baseline file."
+    },
+    {
+      "path": "FastIoT_factoryTest/tools/v821-httpd",
+      "baseline_bytes": 218100,
+      "status": "included",
+      "mode": "0755",
+      "note": "Baseline file.",
+      "sha256": "b8591457a664ee873a5cf89987a821b2f49708c934354036ace4f8d8f00e8a85"
+    },
+    {
+      "path": "FastIoT_factoryTest/tools/v821-ptz",
+      "baseline_bytes": 66688,
+      "status": "included",
+      "mode": "0755",
+      "note": "Baseline file.",
+      "sha256": "537cd7bfb72cb946ad3fcdf475802ce6d2571831ecab1ba390b0f047a011e1b5"
+    },
+    {
+      "path": "FastIoT_factoryTest/tools/v821-ptzctl",
+      "baseline_bytes": 2690,
+      "status": "included",
+      "mode": "0755",
+      "note": "Baseline file."
+    },
+    {
+      "path": "FastIoT_factoryTest/tools/v821-ptzctl-core",
+      "baseline_bytes": 2435,
+      "status": "included",
+      "mode": "0755",
+      "note": "Presets use a persistent SD directory."
+    },
+    {
+      "path": "FastIoT_factoryTest/tools/web-load.sh",
+      "baseline_bytes": 430,
+      "status": "included",
+      "mode": "0755",
+      "note": "CGI files and a per-boot dashboard token are staged in RAM."
+    },
+    {
+      "path": "FastIoT_factoryTest/v821-fps-720p",
+      "baseline_bytes": 62608,
+      "status": "included",
+      "mode": "0755",
+      "note": "Baseline file.",
+      "sha256": "8539446c6f84ea19f9fc9a3ad2939363b804d4fb12e4e9c4974183125a6bf5aa"
+    },
+    {
+      "path": "FastIoT_factoryTest/vin_v4l2-wb.ko",
+      "baseline_bytes": 398532,
+      "status": "externally required",
+      "note": "Reconstruct with owner-supplied stock files and prepare_modules.py."
+    },
+    {
+      "path": "FastIoT_factoryTest/www/cgi-bin/gpio",
+      "baseline_bytes": 1049,
+      "status": "included",
+      "mode": "0755",
+      "note": "Uses the regenerated dashboard token in RAM."
+    },
+    {
+      "path": "FastIoT_factoryTest/www/cgi-bin/mjpeg",
+      "baseline_bytes": 613848,
+      "status": "included",
+      "mode": "0755",
+      "note": "Baseline file.",
+      "sha256": "6cf31118e5937bab47a7bbdf89e36969f40781eb515f789f9965ae72fa3fa94f"
+    },
+    {
+      "path": "FastIoT_factoryTest/www/cgi-bin/mjpeg-aegc",
+      "baseline_bytes": 613656,
+      "status": "intentionally excluded",
+      "note": "Superseded development artifact or unused experimental helper."
+    },
+    {
+      "path": "FastIoT_factoryTest/www/cgi-bin/mjpeg-auto",
+      "baseline_bytes": 613824,
+      "status": "intentionally excluded",
+      "note": "Superseded development artifact or unused experimental helper."
+    },
+    {
+      "path": "FastIoT_factoryTest/www/cgi-bin/mjpeg-auto2",
+      "baseline_bytes": 613848,
+      "status": "intentionally excluded",
+      "note": "Superseded development artifact or unused experimental helper."
+    },
+    {
+      "path": "FastIoT_factoryTest/www/cgi-bin/mjpeg-wb",
+      "baseline_bytes": 53,
+      "status": "intentionally excluded",
+      "note": "Superseded development artifact or unused experimental helper."
+    },
+    {
+      "path": "FastIoT_factoryTest/www/cgi-bin/ptz",
+      "baseline_bytes": 1184,
+      "status": "included",
+      "mode": "0755",
+      "note": "Uses the regenerated dashboard token in RAM."
+    },
+    {
+      "path": "FastIoT_factoryTest/www/index.html",
+      "baseline_bytes": 7183,
+      "status": "included",
+      "mode": "0644",
+      "note": "Preview resolution and sensor mode are labeled separately."
+    },
+    {
+      "path": "FastIoT_factoryTest/www/index.html.before-awb-defaults",
+      "baseline_bytes": 7187,
+      "status": "intentionally excluded",
+      "note": "Superseded development artifact or unused experimental helper."
+    },
+    {
+      "path": "FastIoT_factoryTest/www/index.html.video-backup",
+      "baseline_bytes": 5632,
+      "status": "intentionally excluded",
+      "note": "Superseded development artifact or unused experimental helper."
+    },
+    {
+      "path": "FastIoT_factoryTest/www/token.txt",
+      "baseline_bytes": 37,
+      "status": "regenerated",
+      "note": "A per-boot dashboard token is generated under the RAM web root."
+    },
+    {
+      "path": "System Volume Information/IndexerVolumeGuid",
+      "baseline_bytes": 76,
+      "status": "intentionally excluded",
+      "note": "Host filesystem metadata."
+    },
+    {
+      "path": "System Volume Information/WPSettings.dat",
+      "baseline_bytes": 12,
+      "status": "intentionally excluded",
+      "note": "Host filesystem metadata."
+    },
+    {
+      "path": "authorized_keys",
+      "baseline_bytes": 98,
+      "status": "regenerated",
+      "note": "Provision the operator's public key locally."
+    },
+    {
+      "path": "dropbear",
+      "baseline_bytes": 685800,
+      "status": "included",
+      "mode": "0755",
+      "note": "Baseline file.",
+      "sha256": "ee5838e23372fd4025cc010e19605dd0c51f37318a52e17fdcd8cb11bac8f655"
+    },
+    {
+      "path": "dropbearkey",
+      "baseline_bytes": 511144,
+      "status": "included",
+      "mode": "0755",
+      "note": "Baseline file.",
+      "sha256": "2760c3d11cbdbe08470e569ed76c19e348ceba8b91e8b0b649f64ef060ac62a4"
+    },
+    {
+      "path": "scp",
+      "baseline_bytes": 366352,
+      "status": "included",
+      "mode": "0755",
+      "note": "Baseline file.",
+      "sha256": "ebe4e10cce23ac41825ac5c4cc4e8088b51b0e17ce3034f44d3d3abc645fe784"
+    },
+    {
+      "path": "v821-probe",
+      "baseline_bytes": 2536,
+      "status": "included",
+      "mode": "0755",
+      "note": "Baseline file.",
+      "sha256": "87fa9eed5e49e8402e58c0457471e0c4f2f5ae5b350f0a8cdcf5bd532f6c4794"
+    }
+  ],
+  "per_camera_inputs": [
+    "FastIoT_factoryTest/wifi-ssid",
+    "FastIoT_factoryTest/wifi-passphrase"
+  ],
+  "support_files": [
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "README.md",
+    "ROADMAP.md",
+    "SECURITY.md",
+    "VERSION",
+    "assets/dashboard.png",
+    "assets/early-capture.jpg",
+    "assets/pcb-uart.jpg",
+    "docs/hardware/README.md",
+    "docs/installation/BUILDING.md",
+    "docs/installation/README.md",
+    "docs/operation/README.md",
+    "docs/recovery/README.md",
+    "docs/research/BASELINE.md",
+    "docs/troubleshooting/README.md",
+    "firmware/configuration/authorized_keys.example",
+    "firmware/configuration/wifi-passphrase.example",
+    "firmware/configuration/wifi-ssid.example",
+    "firmware/deployment-manifest.json",
+    "firmware/patches/modules.json",
+    "scripts/build_release.py",
+    "scripts/build_userspace.sh",
+    "scripts/prepare_modules.py",
+    "src/diagnostics/v821-fps-720p.c",
+    "src/diagnostics/v821-probe.c",
+    "src/ptz/v821-ptz.c",
+    "src/video/v821-aegc-fast.c",
+    "src/video/v821-capture.c",
+    "src/video/v821-capture30.c",
+    "src/video/v821-exposure-test.c",
+    "src/video/v821-gain-test.c",
+    "src/video/v821-h3a.c",
+    "src/video/v821-mjpeg-auto2.c",
+    "tests/test_release.py",
+    "third-party/README.md",
+    "third-party/busybox/LICENSE",
+    "third-party/busybox/busybox-1.37.0.tar.bz2",
+    "third-party/busybox/busybox.config",
+    "third-party/dropbear/LICENSE",
+    "third-party/libjpeg-turbo/LICENSE.md",
+    "third-party/libjpeg-turbo/README.ijg",
+    "third-party/musl/COPYRIGHT"
+  ]
+}

@@ -1,0 +1,106 @@
+#!/bin/sh
+
+PTZ=/tmp/v821-ptz
+CORE=/tmp/v821-ptzctl-core
+DIR=/media/FastIoT_factoryTest/tools
+STATE=$DIR/ptz-position
+ORIGIN=/tmp/v821-calibrate-origin
+
+save_state() {
+    printf '%s\n' "$*" > "$STATE.new" || return 1
+    sync
+    mv "$STATE.new" "$STATE" || return 1
+    sync
+}
+
+getpos() {
+    S=$("$PTZ" status) || return 1
+    DX=$(echo "$S" | sed -n 's/^X=\([-0-9]*\).*/\1/p')
+    DY=$(echo "$S" | sed -n 's/.* Y=\([-0-9]*\).*/\1/p')
+    FLAG=$(echo "$S" | sed -n 's/.* Flag=\([0-9]*\).*/\1/p')
+    [ -n "$DX" ] && [ -n "$DY" ] && [ "$FLAG" = 0 ] || return 1
+    X=$((DX-2000))
+    Y=$((DY-2000))
+}
+
+valid_position() {
+    echo "$1" | grep -qE '^-?[0-9]{1,4}$' || return 1
+    echo "$2" | grep -qE '^-?[0-9]{1,4}$' || return 1
+    [ "$1" -ge -800 ] && [ "$1" -le 800 ] &&
+    [ "$2" -ge -450 ] && [ "$2" -le 150 ]
+}
+
+load_state() {
+    [ -f "$STATE" ] || return 1
+    read MODE PX PY EXTRA < "$STATE"
+    [ "$MODE" = ready ] && [ -z "$EXTRA" ] &&
+    valid_position "$PX" "$PY"
+}
+
+case "$1" in
+    stop)
+        "$PTZ" stop
+        exit
+        ;;
+    status|presets)
+        exec "$CORE" "$@"
+        ;;
+esac
+
+LOCK=/tmp/v821-ptz-persist.lock
+mkdir "$LOCK" 2>/dev/null || {
+    echo "PTZ busy"
+    exit 1
+}
+trap 'rmdir "$LOCK"' EXIT
+trap 'exit 1' INT TERM HUP
+
+case "$1" in
+    center)
+        save_state uncertain || exit 1
+        "$PTZ" stop || exit 1
+        "$PTZ" rebase 2000 2000 || exit 1
+        "$PTZ" speed 150 150 || exit 1
+        getpos || exit 1
+        [ "$X" = 0 ] && [ "$Y" = 0 ] || exit 1
+        echo "2000 2000" > "$ORIGIN"
+        save_state ready 0 0 || exit 1
+        echo "CENTER SAVED TO SD"
+        ;;
+    restore)
+        load_state || {
+            echo "PTZ calibration required"
+            exit 1
+        }
+        "$PTZ" stop || exit 1
+        "$PTZ" rebase "$((2000+PX))" "$((2000+PY))" || exit 1
+        "$PTZ" speed 150 150 || exit 1
+        getpos || exit 1
+        [ "$X" = "$PX" ] && [ "$Y" = "$PY" ] || exit 1
+        echo "2000 2000" > "$ORIGIN"
+        echo "PTZ RESTORED: X=$X Y=$Y"
+        ;;
+    home|left|right|up|down|goto|recall|save)
+        load_state || {
+            echo "PTZ calibration required"
+            exit 1
+        }
+        getpos || exit 1
+        if [ "$X" != "$PX" ] || [ "$Y" != "$PY" ]; then
+            save_state uncertain
+            echo "Position mismatch: calibration required"
+            exit 1
+        fi
+        save_state uncertain || exit 1
+        "$CORE" "$@"
+        RESULT=$?
+        getpos && valid_position "$X" "$Y" || exit 1
+        if [ "$RESULT" = 0 ]; then
+            save_state ready "$X" "$Y" || exit 1
+        fi
+        exit "$RESULT"
+        ;;
+    *)
+        "$CORE" "$@"
+        ;;
+esac
