@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "profiles": [
+    {
+      "id": "q602s1a-q302s1a-v821b-stock1",
+      "identity": {
+        "board": "V821-q302s1a",
+        "soc": "sun300iw1p1",
+        "architecture": "riscv32",
+        "kernel": "5.4.220",
+        "firmware_target": "v821-q302s1am/generic"
+      },
+      "requirements": {
+        "abi": "riscv32-linux-musl-ilp32d",
+        "sensor": "sp1405_mipi",
+        "wlan_driver": "v821_fmac",
+        "module_directory": "/system/ko",
+        "sd_mount": "/media"
+      },
+      "patch_map": "modules.json",
+      "qualification": "known-unqualified",
+      "evidence": [
+        "docs/research/BASELINE.md",
+        "docs/testing/HARDWARE-QUALIFICATION.md"
+      ],
+      "limitations": [
+        "Native preparation has no physical qualification.",
+        "Reported identifiers require exact module hashes."
+      ]
+    }
+  ]
+}
