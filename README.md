@@ -1,10 +1,10 @@
-# Allwinner V821 Firmware
+# OpenV821
 
 An independent, experimental, cloud-free camera platform for low-cost Allwinner V821 IP cameras. The current preview runs from microSD on the **Q602S1A** with its original Tina Linux firmware in SPI flash. This project has no affiliation with the camera manufacturer.
 
 ## Get the SD development preview
 
-Download the [SD deployment ZIP](https://github.com/FlowStitch/Allwinner-V821-Firmware/releases/download/v0.1.0-alpha/allwinner-v821-sd-v0.1.0-alpha.zip) and [SHA-256 checksum](https://github.com/FlowStitch/Allwinner-V821-Firmware/releases/download/v0.1.0-alpha/allwinner-v821-sd-v0.1.0-alpha.zip.sha256). The [installation guide](docs/installation/README.md) covers verification, preparation of two kernel modules from your own matching camera firmware, Wi-Fi provisioning, SSH keys, and first boot. The ZIP depends on that stock firmware and the stock SD startup hook.
+Download the [SD deployment ZIP](https://github.com/FlowStitch/OpenV821/releases/download/v0.1.0-alpha/allwinner-v821-sd-v0.1.0-alpha.zip) and [SHA-256 checksum](https://github.com/FlowStitch/OpenV821/releases/download/v0.1.0-alpha/allwinner-v821-sd-v0.1.0-alpha.zip.sha256). The [installation guide](docs/installation/README.md) covers verification, preparation of two kernel modules from your own matching camera firmware, Wi-Fi provisioning, SSH keys, and first boot. The ZIP depends on that stock firmware and the stock SD startup hook.
 
 ## Development status
 
