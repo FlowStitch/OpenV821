@@ -2,6 +2,7 @@ import base64
 import hashlib
 import json
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tempfile
@@ -103,21 +104,97 @@ class SetupWizardTest(unittest.TestCase):
                 setup.deploy(self.folder, identity, files)
             self.assertEqual(list(self.folder.iterdir()), [])
 
-    def test_discovery_requires_one_matching_fingerprint(self):
-        key = b"camera host key bytes"
-        fingerprint = "SHA256:" + base64.b64encode(hashlib.sha256(key).digest()).decode().rstrip("=")
-        line = f"[192.168.10.2]:2223 ssh-ed25519 {base64.b64encode(key).decode()}\n"
-        result = Mock(stdout=line + "[192.168.10.1]:2223 ssh-ed25519 YWJj\n")
-        with (patch.object(setup, "openssh", return_value="ssh-keyscan"),
-              patch.object(setup.subprocess, "run", return_value=result) as scan):
-            self.assertEqual(setup.discover("192.168.10.0/29", fingerprint),
-                             ("192.168.10.2", line))
-            self.assertIn("192.168.10.2", scan.call_args.args[0])
-            result.stdout += line.replace("10.2", "10.3")
-            with self.assertRaisesRegex(ValueError, "Expected one camera"):
-                setup.discover("192.168.10.0/29", fingerprint)
+    def scan_results(self, dashboard, shell):
+        def scan(arguments, **kwargs):
+            port = arguments[arguments.index("-p") + 1]
+            keys = dashboard if port == "2223" else shell
+            lines = [f"[{host}]:{port} ssh-ed25519 {key}\n"
+                     for host, key in keys.items() if host in arguments]
+            return Mock(stdout="".join(lines))
+        return scan
+
+    @staticmethod
+    def camera_key(byte):
+        public = struct.pack(">I", 11) + b"ssh-ed25519" + struct.pack(">I", 32) + byte * 32
+        return base64.b64encode(public).decode("ascii")
+
+    def test_discovery_requires_matching_shell_and_dashboard_keys_without_trusting(self):
+        hosts = [f"192.168.10.{index}" for index in range(1, 5)]
+        first, second = self.camera_key(b"a"), self.camera_key(b"b")
+        dashboard = dict.fromkeys(hosts, first)
+        shell = {hosts[0]: first, hosts[1]: first, hosts[3]: second}
+        with (patch.object(setup.Path, "home", return_value=self.folder),
+              patch.object(setup, "local_subnet", return_value="192.168.10.0/29"),
+              patch.object(setup, "openssh", return_value="ssh-keyscan"),
+              patch.object(setup.subprocess, "run", side_effect=self.scan_results(dashboard, shell))):
+            cameras = setup.discover("")
+            self.assertEqual([(camera.host, camera.status) for camera in cameras],
+                             [(hosts[0], setup.NEW_HOST), (hosts[1], setup.NEW_HOST)])
+            self.assertEqual(list(self.folder.iterdir()), [])
             with self.assertRaises(ValueError):
-                setup.discover("203.0.113.1", fingerprint)
+                setup.discover("203.0.113.1")
+
+    def test_first_use_requires_consent_and_persists_only_selected_key(self):
+        host = "192.168.10.2"
+        key = self.camera_key(b"a")
+        camera = setup.Camera(host, key, setup.NEW_HOST)
+        with patch.object(setup.Path, "home", return_value=self.folder):
+            with self.assertRaisesRegex(ValueError, "Accept this camera"):
+                setup.trust_camera(camera)
+            self.assertFalse(setup.host_record(host).exists())
+            record = setup.trust_camera(camera, confirmed=True)
+            self.assertEqual(setup.host_record(host).read_text(), record)
+            self.assertEqual(list(setup.host_record(host).parent.iterdir()),
+                             [setup.host_record(host)])
+            with (patch.object(setup, "openssh", return_value="ssh-keyscan"),
+                  patch.object(setup.subprocess, "run",
+                               side_effect=self.scan_results({host: key}, {host: key}))):
+                trusted, = setup.discover(host)
+            self.assertEqual(trusted.status, setup.TRUSTED_HOST)
+            self.assertEqual(setup.trust_camera(trusted), record)
+
+    def test_changed_key_is_flagged_and_cannot_replace_saved_key(self):
+        host = "192.168.10.2"
+        original = setup.Camera(host, self.camera_key(b"a"), setup.NEW_HOST)
+        replacement = setup.Camera(host, self.camera_key(b"b"), setup.NEW_HOST)
+        with (patch.object(setup.Path, "home", return_value=self.folder),
+              patch.object(setup, "openssh", return_value="ssh-keyscan"),
+              patch.object(setup.subprocess, "run", side_effect=self.scan_results(
+                  {host: replacement.key}, {host: original.key}))):
+            record = setup.trust_camera(original, confirmed=True)
+            changed, = setup.discover(host, replacement.fingerprint)
+            self.assertEqual(changed.status, setup.CHANGED_HOST)
+            with self.assertRaisesRegex(ValueError, "host key.*changed"):
+                setup.trust_camera(changed, replacement.fingerprint, confirmed=True)
+            with self.assertRaisesRegex(ValueError, "host key.*changed"):
+                setup.trust_camera(replacement, confirmed=True)
+            self.assertEqual(setup.host_record(host).read_text(), record)
+
+    def test_strict_mode_requires_exact_fingerprint(self):
+        first = setup.Camera("192.168.10.2", self.camera_key(b"a"), setup.NEW_HOST)
+        second = setup.Camera("192.168.10.3", self.camera_key(b"b"), setup.NEW_HOST)
+        keys = {first.host: first.key, second.host: second.key}
+        with (patch.object(setup.Path, "home", return_value=self.folder),
+              patch.object(setup, "openssh", return_value="ssh-keyscan"),
+              patch.object(setup.subprocess, "run", side_effect=self.scan_results(keys, keys))):
+            self.assertEqual(setup.discover("192.168.10.0/29", first.fingerprint), [first])
+            self.assertEqual(setup.discover(first.host, second.fingerprint), [])
+            with self.assertRaisesRegex(ValueError, "previously verified"):
+                setup.discover(first.host, "")
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                setup.trust_camera(first, second.fingerprint, confirmed=True)
+            self.assertEqual(setup.trust_camera(first, first.fingerprint, confirmed=True),
+                             first.known_hosts_line)
+
+    def test_local_subnet_stays_within_the_active_interface(self):
+        route = Mock()
+        route.__enter__ = Mock(return_value=route)
+        route.__exit__ = Mock()
+        route.getsockname.return_value = ("192.168.10.130", 43210)
+        with (patch.object(setup.socket, "socket", return_value=route),
+              patch.object(setup.subprocess, "check_output", return_value=(
+                  "10.0.0.3/16\n192.168.10.130/26\n"))):
+            self.assertEqual(setup.local_subnet(), "192.168.10.128/26")
 
     def test_tunnel_pins_host_and_requires_the_deployed_dashboard(self):
         process = Mock()

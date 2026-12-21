@@ -31,7 +31,7 @@ class Wizard:
         self.key = None
         self.public = None
         self.tunnel = None
-        self.camera = None
+        self.cameras = {}
         self.destination = None
         self.release = tk.StringVar()
         self.checksum = tk.StringVar()
@@ -43,6 +43,8 @@ class Wizard:
         self.key_label = tk.StringVar(value="Choose or generate an Ed25519 key.")
         self.target = tk.StringVar()
         self.fingerprint = tk.StringVar()
+        self.verification = tk.StringVar(value="Standard")
+        self.verification.trace_add('write', self.clear_camera)
         self.target.trace_add("write", self.clear_camera)
         self.fingerprint.trace_add("write", self.clear_camera)
         self.status = tk.StringVar()
@@ -293,41 +295,104 @@ class Wizard:
         self.status.set(f"Verified all {count} deployed files.")
 
     def connect_page(self):
-        self.note("Safely eject the verified card. With your intended test camera powered off, "
-                  "insert the spare card and boot. Allow time for Wi-Fi and DHCP.")
-        self.field("Camera IPv4 address or private /24-or-smaller subnet", self.target)
-        self.field("Camera Ed25519 SHA256 fingerprint from serial startup", self.fingerprint)
-        self.button("Discover camera", self.discover)
+        self.note("Safely eject the card, insert it into the intended test camera while powered "
+                  "off, then boot and allow time for Wi-Fi and DHCP.")
+        self.field("Camera IP or private subnet (blank scans the active LAN)", self.target)
+        ttk.Label(self.body, text="SSH host verification").pack(anchor="w")
+        row = ttk.Frame(self.body)
+        row.pack(fill="x", pady=(2, 9))
+        mode = ttk.Combobox(row, textvariable=self.verification, state="readonly", width=10,
+                            values=("Standard", "Strict"))
+        mode.pack(side="left")
+        self.fingerprint_entry = ttk.Entry(row, textvariable=self.fingerprint)
+        self.fingerprint_entry.pack(side="left", fill="x", expand=True, padx=(8, 0))
+        self.fingerprint_entry.configure(state="normal" if self.verification.get() == "Strict"
+                                         else "disabled")
+        ttk.Label(self.body, text="Strict mode requires a previously verified SHA256 fingerprint.",
+                  wraplength=580).pack(anchor="w", pady=(0, 8))
+        self.button("Discover cameras", self.discover)
+        table = ttk.Frame(self.body)
+        table.pack(fill="both", expand=True, pady=(2, 0))
+        self.camera_list = ttk.Treeview(table, columns=("ip", "fingerprint", "trust"),
+                                        show="headings", selectmode="browse", height=4)
+        for column, label, width in (("ip", "IP address", 105),
+                                     ("fingerprint", "Ed25519 host fingerprint", 350),
+                                     ("trust", "Trust status", 120)):
+            self.camera_list.heading(column, text=label)
+            self.camera_list.column(column, width=width, stretch=column == "fingerprint")
+        scrollbar = ttk.Scrollbar(table, orient="vertical", command=self.camera_list.yview)
+        self.camera_list.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side="right", fill="y")
+        self.camera_list.pack(side="left", fill="both", expand=True)
         return "Open dashboard", self.connect
 
     def clear_camera(self, *_):
-        self.camera = None
+        self.cameras.clear()
         if self.page == 4:
-            self.status.set("Discover the camera using the updated address and fingerprint.")
+            self.camera_list.delete(*self.camera_list.get_children())
+            self.fingerprint_entry.configure(state="normal" if self.verification.get() == "Strict"
+                                             else "disabled")
+            self.status.set("Select Discover cameras to refresh the results.")
+
+    def expected_fingerprint(self):
+        return self.fingerprint.get() if self.verification.get() == "Strict" else None
 
     def discover(self):
-        target, fingerprint = self.target.get(), self.fingerprint.get()
-        self.work("Looking for the camera's verified SSH host key on port 2223…",
-                  lambda: setup.discover(target, fingerprint), self.camera_ready)
+        target, fingerprint = self.target.get(), self.expected_fingerprint()
+        self.clear_camera()
+        self.work("Looking for OpenV821 SSH services on ports 2222 and 2223…",
+                  lambda: setup.discover(target, fingerprint), self.cameras_ready)
 
-    def camera_ready(self, result):
-        self.camera = result
-        self.status.set(f"Verified camera at {result[0]}. Open the dashboard to connect.")
+    def cameras_ready(self, cameras):
+        for camera in cameras:
+            self.cameras[camera.host] = camera
+            self.camera_list.insert("", "end", iid=camera.host,
+                                    values=(camera.host, camera.fingerprint, camera.status))
+        if any(camera.status == setup.CHANGED_HOST for camera in cameras):
+            self.status.set("Warning: a saved SSH host key changed. Connections to flagged addresses are blocked.")
+        elif cameras:
+            self.status.set("Select your camera, then open its dashboard.")
+        elif self.expected_fingerprint() is not None:
+            self.status.set("No OpenV821 camera matched the supplied fingerprint.")
+        else:
+            self.status.set("No OpenV821 SSH services found. Check Wi-Fi or enter the camera's DHCP address.")
 
     def connect(self):
-        if self.camera is None:
-            self.error("Discover and verify the camera first.")
+        selected = self.camera_list.selection()
+        if not selected or selected[0] not in self.cameras:
+            self.error("Discover cameras and select the intended IP address first.")
             return
-        if self.tunnel is not None:
-            setup.stop_tunnel(self.tunnel)
-            self.tunnel = None
-        host, host_key = self.camera
-        self.work("Opening the SSH tunnel. Respond to any passphrase prompt in the launch terminal.",
-                  lambda: setup.open_tunnel(host, host_key, self.key, self.files[setup.DASHBOARD]),
-                  self.tunnel_ready)
+        camera = self.cameras[selected[0]]
+        if camera.status == setup.CHANGED_HOST:
+            self.error(f"The saved SSH host key for {camera.host} changed. Connection blocked.")
+            return
+        confirmed = camera.status == setup.NEW_HOST
+        if confirmed and not messagebox.askyesno(
+            TITLE, f"Trust this camera on first use?\n\nIP address: {camera.host}\n"
+                   f"Ed25519 fingerprint:\n{camera.fingerprint}\n\n"
+                   "Confirm this is the camera you intend to connect to. "
+                   "The wizard will save this host key for future connections.",
+            default="no", parent=self.root,
+        ):
+            return
+        fingerprint = self.expected_fingerprint()
 
-    def tunnel_ready(self, result):
+        def start_tunnel():
+            host_key = setup.trust_camera(camera, fingerprint, confirmed=confirmed)
+            if self.tunnel is not None:
+                setup.stop_tunnel(self.tunnel)
+                self.tunnel = None
+            return setup.open_tunnel(camera.host, host_key, self.key, self.files[setup.DASHBOARD])
+
+        self.work("Opening the SSH tunnel. Respond to any passphrase prompt in the launch terminal.",
+                  start_tunnel, lambda result: self.tunnel_ready(result, camera))
+
+    def tunnel_ready(self, result, camera):
         self.tunnel, url = result
+        # Keep the trust result current if the user opens the dashboard again.
+        if camera.host in self.cameras:
+            self.cameras[camera.host] = setup.Camera(camera.host, camera.key, setup.TRUSTED_HOST)
+            self.camera_list.set(camera.host, "trust", setup.TRUSTED_HOST)
         self.status.set(f"Dashboard ready at {url}   Keep the wizard open to retain the tunnel.")
         webbrowser.open(url)
 

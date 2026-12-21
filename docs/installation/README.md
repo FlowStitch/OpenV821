@@ -4,6 +4,10 @@
 
 Use a Q602S1A with the matching stock Q302S1A_V821B firmware and its intact SD startup hook. Keep the original card and private firmware backup available. Use a spare microSD card, card reader, stable camera power supply, a trusted 2.4 GHz WPA2-Personal network with DHCP, and a computer with OpenSSH and Python 3. The stock kernel supports VFAT. A single primary FAT32 partition is the recommended starting point. On a 64 GB card, use a formatter that can create FAT32 at that size or create a smaller FAT32 partition. Formatting erases the selected card.
 
+Normal installation requires no camera disassembly, soldering, UART adapter,
+or SPI programmer when the compatible stock SD startup hook and required
+matching module files are available.
+
 ## OpenV821 Setup Wizard v0.1
 
 Run the wizard from the OpenV821 source checkout with Python 3.10 or later,
@@ -33,11 +37,22 @@ terminal so you can answer OpenSSH passphrase prompts.
    verification completes, safely eject the card. Boot the intended test
    camera with that spare card and leave the stability-test camera and card
    in service. Provisioning runs from SD and preserves the stock SPI firmware.
-5. Enter the camera's private DHCP IPv4 address or your private LAN subnet
-   (at most a /24). Enter the Ed25519 `SHA256:` fingerprint from the intended
-   camera's serial startup and select **Discover camera**. Select **Open
-   dashboard** after the match. Keep the wizard open to keep the SSH tunnel
-   running. The dashboard listens on a loopback port assigned on your host.
+5. Select **Discover cameras** to scan the active private IPv4 subnet. If
+   the wizard picks the wrong network, enter the camera's DHCP address or
+   the private subnet (at most a /24). A candidate has the same Ed25519
+   host key on OpenV821's SSH ports 2222 and 2223. Select the camera by IP
+   address and displayed fingerprint, then select **Open dashboard**.
+   - **Standard (default)** asks you to accept the selected camera's host
+     key on first use. Use the camera's DHCP lease or boot only the intended
+     camera if several candidates appear. The wizard saves only the accepted
+     key, by IP address, under the host's `~/.ssh/openv821-known-hosts/`.
+     A changed key blocks the connection and raises a warning.
+   - **Strict** requires a previously verified Ed25519 `SHA256:` fingerprint.
+     Only a matching camera can connect. A changed saved key still blocks
+     the connection.
+
+Keep the wizard open to retain the SSH tunnel. The dashboard listens on a
+loopback port assigned on your host.
 
 ## Prepare the release
 
@@ -81,11 +96,16 @@ SD root/
       cgi-bin/
 ```
 
-4. Eject the card, turn the camera off, insert it, then restore power. Read the address from your DHCP leases or existing local serial console. Allow time for Wi-Fi and DHCP. If it fails to start, follow [recovery](../recovery/README.md).
+4. Eject the card, turn the camera off, insert it, then restore power. Read the address from your router's DHCP leases. Allow time for Wi-Fi and DHCP. If it fails to start, follow [recovery](../recovery/README.md).
 
 ## Connect
 
-Replace `CAMERA_IP` with the camera’s lease. Verify the SSH host fingerprint against the camera's serial startup output if available. On first boot the camera creates a unique host key, shared between its two SSH listeners. If a later connection reports a changed key, establish why before accepting it.
+Replace `CAMERA_IP` with the camera's DHCP lease. The camera creates a
+unique Ed25519 host key on first boot and uses it for both SSH listeners.
+Review the address and fingerprint when OpenSSH prompts for trust on first
+use. If you already have a verified fingerprint, compare it before accepting
+the key. If OpenSSH reports a changed key, stop and verify the camera's
+identity before updating any saved trust record.
 
 **Linux or WSL**
 

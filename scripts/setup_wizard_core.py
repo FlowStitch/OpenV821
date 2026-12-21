@@ -3,6 +3,7 @@
 import base64
 import binascii
 import ctypes
+from dataclasses import dataclass
 import hashlib
 import http.client
 import io
@@ -256,9 +257,35 @@ def operator_key(existing):
     return key, b" ".join(fields[:2]) + b"\n"
 
 
-def discovery_targets(value):
+def local_subnet():
+    """Find the on-link subnet of the workstation's default IPv4 interface."""
     try:
-        network = ipaddress.IPv4Network(value.strip(), strict=True)
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as route:
+            # UDP connect selects a source address without sending a packet.
+            route.connect(("192.0.2.1", 9))
+            local_ip = ipaddress.IPv4Address(route.getsockname()[0])
+        if os.name == "nt":
+            command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+                       "Get-NetIPAddress -AddressFamily IPv4 -AddressState Preferred | "
+                       'ForEach-Object { "$($_.IPAddress)/$($_.PrefixLength)" }']
+        else:
+            command = ["ip", "-o", "-4", "addr", "show", "up", "scope", "global"]
+        output = subprocess.check_output(command, text=True, timeout=8)
+        for value in re.findall(r"\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}/[0-9]{1,2}\b", output):
+            interface = ipaddress.IPv4Interface(value)
+            if interface.ip == local_ip:
+                prefix = max(24, interface.network.prefixlen)
+                return str(ipaddress.IPv4Network((local_ip, prefix), strict=False))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    raise ValueError("Could not determine the local subnet. Enter the camera's private "
+                     "IPv4 address or your private subnet.")
+
+
+def discovery_targets(value):
+    target = value.strip() or local_subnet()
+    try:
+        network = ipaddress.IPv4Network(target, strict=True)
     except ValueError as error:
         raise ValueError("Enter a camera IPv4 address or a local subnet such as 192.168.1.0/24.") from error
     if network.prefixlen < 24 or not any(network.subnet_of(lan) for lan in PRIVATE_NETWORKS):
@@ -266,35 +293,124 @@ def discovery_targets(value):
     return [str(address) for address in network.hosts()]
 
 
-def discover(target, fingerprint):
-    """Find the one listener whose Ed25519 key matches the camera's fingerprint."""
-    addresses = discovery_targets(target)
-    fingerprint = fingerprint.strip()
-    if not re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}=?", fingerprint):
-        raise ValueError("Enter the camera's Ed25519 SHA256 fingerprint from its serial startup.")
+NEW_HOST = "First use"
+TRUSTED_HOST = "Trusted"
+CHANGED_HOST = "Host key changed"
+ED25519_HEADER = b"\x00\x00\x00\x0bssh-ed25519\x00\x00\x00\x20"
+
+
+@dataclass(frozen=True)
+class Camera:
+    host: str
+    key: str
+    status: str
+
+    @property
+    def fingerprint(self):
+        digest = hashlib.sha256(base64.b64decode(self.key)).digest()
+        return "SHA256:" + base64.b64encode(digest).decode("ascii").rstrip("=")
+
+    @property
+    def known_hosts_line(self):
+        return f"[{self.host}]:2223 ssh-ed25519 {self.key}\n"
+
+
+def scan_host_keys(scanner, addresses, port):
     result = subprocess.run(
-        [openssh("ssh-keyscan"), "-T", "2", "-p", "2223", "-t", "ed25519", *addresses],
+        [scanner, "-T", "2", "-p", str(port), "-t", "ed25519", *addresses],
         capture_output=True, text=True, timeout=20,
     )
-    matches = {}
+    endpoints = {f"[{address}]:{port}": address for address in addresses}
+    keys = {}
     for line in result.stdout.splitlines():
         fields = line.split()
-        if len(fields) != 3 or fields[1] != "ssh-ed25519":
-            continue
-        host, _, blob = fields
-        if not (host.startswith("[") and host.endswith("]:2223")) or host[1:-6] not in addresses:
+        if len(fields) != 3 or fields[0] not in endpoints or fields[1] != "ssh-ed25519":
             continue
         try:
-            key = base64.b64decode(blob, validate=True)
+            key = base64.b64decode(fields[2], validate=True)
         except binascii.Error:
             continue
-        digest = base64.b64encode(hashlib.sha256(key).digest()).decode("ascii").rstrip("=")
-        if fingerprint.rstrip("=") == f"SHA256:{digest}":
-            matches[host[1:-6]] = " ".join(fields) + "\n"
-    if len(matches) != 1:
-        raise ValueError("Expected one camera with that fingerprint. Check its DHCP lease, "
-                         "serial fingerprint, and Wi-Fi connection.")
-    return next(iter(matches.items()))
+        if key.startswith(ED25519_HEADER) and len(key) == len(ED25519_HEADER) + 32:
+            canonical = base64.b64encode(key).decode("ascii")
+            keys.setdefault(endpoints[fields[0]], set()).add(canonical)
+    return keys
+
+
+def host_record(host):
+    address = ipaddress.IPv4Address(host)
+    return Path.home() / ".ssh" / "openv821-known-hosts" / str(address)
+
+
+def saved_host_key(host):
+    try:
+        return host_record(host).read_text(encoding="ascii")
+    except FileNotFoundError:
+        return None
+
+
+def strict_fingerprint(fingerprint):
+    if fingerprint is None:
+        return None
+    fingerprint = fingerprint.strip()
+    if not re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}=?", fingerprint):
+        raise ValueError("Enter the previously verified Ed25519 SHA256 fingerprint.")
+    return fingerprint.rstrip("=")
+
+
+def discover(target, fingerprint=None):
+    """Find matching Ed25519 keys on both OpenV821 SSH ports without trusting them."""
+    expected = strict_fingerprint(fingerprint)
+    addresses = discovery_targets(target)
+    scanner = openssh("ssh-keyscan")
+    dashboard = scan_host_keys(scanner, addresses, 2223)
+    if not dashboard:
+        return []
+    shell = scan_host_keys(scanner, list(dashboard), 2222)
+    candidates = []
+    for host in addresses:
+        web_keys = dashboard.get(host, set())
+        if not web_keys:
+            continue
+        shell_keys = shell.get(host, set())
+        saved = saved_host_key(host)
+        observed = [Camera(host, key, CHANGED_HOST) for key in sorted(web_keys | shell_keys)]
+        changed = next((camera for camera in observed if camera.known_hosts_line != saved), None)
+        if saved is not None and changed is not None:
+            candidates.append(changed)
+        elif web_keys == shell_keys and len(web_keys) == 1:
+            camera = Camera(host, next(iter(web_keys)), TRUSTED_HOST if saved else NEW_HOST)
+            if expected is None or camera.fingerprint == expected:
+                candidates.append(camera)
+    return candidates
+
+
+def trust_camera(camera, fingerprint=None, *, confirmed=False):
+    """Return the exact key to pin after enforcing the saved key and first-use consent."""
+    path = host_record(camera.host)
+    key = camera.known_hosts_line
+    saved = saved_host_key(camera.host)
+    if camera.status == CHANGED_HOST or (saved is not None and saved != key):
+        raise ValueError(f"The SSH host key for {camera.host} changed. Connection blocked. "
+                         "Verify the camera's identity before changing the saved trust record.")
+    expected = strict_fingerprint(fingerprint)
+    if expected is not None and camera.fingerprint != expected:
+        raise ValueError("The camera does not match the previously verified fingerprint.")
+    if saved is not None:
+        return key
+    if not confirmed:
+        raise ValueError("Accept this camera's host identity before connecting.")
+
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    try:
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        # Another wizard may have accepted a key since discovery. Never replace it.
+        return trust_camera(camera, fingerprint)
+    with os.fdopen(descriptor, "w", encoding="ascii", newline="\n") as record:
+        record.write(key)
+        record.flush()
+        os.fsync(record.fileno())
+    return key
 
 
 def open_tunnel(host, host_key, identity, expected_dashboard):
@@ -309,7 +425,7 @@ def open_tunnel(host, host_key, identity, expected_dashboard):
         process = subprocess.Popen([
             ssh, "-F", "none", "-i", str(identity), "-p", "2223", "-N",
             "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=yes",
-            "-o", "HostKeyAlgorithms=ssh-ed25519",
+            "-o", "HostKeyAlgorithms=ssh-ed25519", "-o", "UpdateHostKeys=no",
             "-o", f'UserKnownHostsFile="{known_hosts.as_posix()}"',
             "-o", "GlobalKnownHostsFile=none", "-o", "ExitOnForwardFailure=yes",
             "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=15",
