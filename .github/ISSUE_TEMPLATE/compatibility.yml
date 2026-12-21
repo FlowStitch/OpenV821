@@ -1,0 +1,23 @@
+name: Camera compatibility
+description: Report compatibility using a reviewed Level 1 report
+title: "[Compatibility] "
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Retail model and board revision
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sanitized compatibility results
+      description: Paste reviewed Level 1 JSON or summarize the report. Omit credentials, private keys, tokens, serial numbers, IP or MAC addresses, raw logs, proprietary files and firmware images.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Setup stage and observed behavior
+    validations:
+      required: true
