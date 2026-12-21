@@ -6,6 +6,7 @@
 - Restore the executable legacy SCP helper in RAM. Standard SCP and SFTP remain outside the supported transfer path.
 - Reject dashboard control requests when the RAM token is missing, empty, or unreadable.
 - Save PTZ presets through a temporary file and report SD write failures.
+- Route an in-flight STOP to the worker already holding the exclusive motor descriptor. Packaged RV32 helper rebuilt.
 - Physical testing is pending. See the [qualification report](docs/testing/HARDWARE-QUALIFICATION.md).
 
 ## v0.1.0-alpha

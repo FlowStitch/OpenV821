@@ -1,8 +1,10 @@
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 
 
@@ -139,6 +141,125 @@ exit 0""")
                     else:
                         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertEqual((self.root / "trace").read_text().count("motion stub called"), 1)
+
+    def test_stop_request_reaches_active_worker_and_keeps_measured_position(self):
+        self.put("tmp/v821-calibrate-origin", "2000 2000\n")
+        self.put("media/FastIoT_factoryTest/tools/ptz-position", "ready 0 0\n")
+        self.mock("tmp/v821-ptz", r'''
+case "$1" in
+    status)
+        if [ -f "$TRACE.partial" ]; then
+            printf 'X=2025 Y=2025 Flag=0\n'
+        else
+            printf 'X=2000 Y=2000 Flag=0\n'
+        fi
+        ;;
+    move)
+        : > "$TRACE.moving"
+        while [ ! -f "$V821_PTZ_STOP_FILE" ]; do sleep .01; done
+        : > "$TRACE.partial"
+        exit 1
+        ;;
+    stop) exit 0 ;;
+esac''')
+        controller = self.script("tools/v821-ptzctl", "controller")
+        core = self.script("tools/v821-ptzctl-core", "tmp/v821-ptzctl-core")
+        core.chmod(0o700)
+        move = subprocess.Popen(
+            ["/bin/sh", str(controller), "goto", "50", "50"],
+            env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        try:
+            for _ in range(100):
+                if Path(self.env["TRACE"] + ".moving").exists():
+                    break
+                time.sleep(.01)
+            else:
+                self.fail("The motor fixture never started")
+            stop = self.run_script(controller, "stop")
+            self.assertEqual(stop.returncode, 0, stop.stderr)
+            output, _ = move.communicate(timeout=5)
+            self.assertNotEqual(move.returncode, 0)
+            self.assertIn("STOPPED", output)
+            state = self.root / "media/FastIoT_factoryTest/tools/ptz-position"
+            self.assertEqual(state.read_text(), "ready 25 25\n")
+            self.assertFalse((self.root / "tmp/v821-ptz-persist.lock").exists())
+        finally:
+            if move.poll() is None:
+                move.kill()
+                move.communicate(timeout=5)
+
+    @unittest.skipUnless(shutil.which("cc"), "Requires a native C compiler")
+    def test_motor_worker_stops_using_the_descriptor_it_already_holds(self):
+        harness = self.put("motor-test.c", r'''
+#define _DEFAULT_SOURCE
+#define main ptz_main
+#define open fixture_open
+#define ioctl fixture_ioctl
+#define close fixture_close
+#include "v821-ptz.c"
+#undef main
+#undef open
+#undef ioctl
+#undef close
+
+static int opened, moving, stopped;
+static const char *request_path;
+
+int fixture_open(const char *path, int flags, ...)
+{
+    if (strcmp(path, "/dev/motor") || flags != O_RDWR || opened++)
+        abort();
+    return 19;
+}
+
+int fixture_ioctl(int fd, unsigned long command, ...)
+{
+    if (fd != 19)
+        abort();
+    if (command == MOTOR_MOVE) {
+        moving = 1;
+        return 0;
+    }
+    if (command == MOTOR_STATUS && moving && !stopped) {
+        FILE *request = fopen(request_path, "w");
+        if (!request || fclose(request))
+            abort();
+        return 0;
+    }
+    if (command == MOTOR_STOP && moving && !stopped) {
+        stopped = 1;
+        return 0;
+    }
+    abort();
+}
+
+int fixture_close(int fd)
+{
+    if (fd != 19)
+        abort();
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    char *command[] = {"v821-ptz", "move", "50", "50", NULL};
+    if (argc != 2)
+        return 1;
+    request_path = argv[1];
+    if (setenv("V821_PTZ_STOP_FILE", request_path, 1))
+        return 1;
+    return ptz_main(4, command) == 1 && opened == 1 && stopped == 1 ? 0 : 1;
+}
+''')
+        program = self.root / "motor-test"
+        subprocess.run(
+            ["cc", "-Wall", "-Wextra", "-Werror", "-I", str(REPO / "src/ptz"),
+             str(harness), "-o", str(program)], check=True, capture_output=True, text=True,
+        )
+        result = subprocess.run([str(program), str(self.root / "stop-file")],
+                                capture_output=True, text=True, timeout=5)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_ptz_bounds_and_preset_write_failures(self):
         self.mock("tmp/v821-ptz", """

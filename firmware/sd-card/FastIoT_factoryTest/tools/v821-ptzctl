@@ -5,6 +5,8 @@ CORE=/tmp/v821-ptzctl-core
 DIR=/media/FastIoT_factoryTest/tools
 STATE=$DIR/ptz-position
 ORIGIN=/tmp/v821-calibrate-origin
+LOCK=/tmp/v821-ptz-persist.lock
+STOP_FILE=$LOCK/stop
 
 save_state() {
     printf '%s\n' "$*" > "$STATE.new" || return 1
@@ -39,20 +41,34 @@ load_state() {
 
 case "$1" in
     stop)
-        "$PTZ" stop
-        exit
+        if [ -d "$LOCK" ]; then
+            # The worker holding the motor descriptor handles this request.
+            : > "$STOP_FILE" && exit 0
+        fi
+        exec "$PTZ" stop
         ;;
     status|presets)
         exec "$CORE" "$@"
         ;;
 esac
 
-LOCK=/tmp/v821-ptz-persist.lock
 mkdir "$LOCK" 2>/dev/null || {
     echo "PTZ busy"
     exit 1
 }
-trap 'rmdir "$LOCK"' EXIT
+
+release_lock() {
+    rmdir "$LOCK" 2>/dev/null && return 0
+    # Move a marked lock aside before cleanup so it cannot affect the next operation.
+    RETIRED=$(mktemp -d /tmp/v821-ptz-release.XXXXXX) || return 1
+    if ! mv "$LOCK" "$RETIRED/lock"; then
+        rmdir "$RETIRED"
+        return 1
+    fi
+    rm -f "$RETIRED/lock/stop"
+    rmdir "$RETIRED/lock" "$RETIRED"
+}
+trap release_lock EXIT
 trap 'exit 1' INT TERM HUP
 
 case "$1" in
@@ -92,10 +108,10 @@ case "$1" in
             exit 1
         fi
         save_state uncertain || exit 1
-        "$CORE" "$@"
+        V821_PTZ_STOP_FILE="$STOP_FILE" "$CORE" "$@"
         RESULT=$?
         getpos && valid_position "$X" "$Y" || exit 1
-        if [ "$RESULT" = 0 ]; then
+        if [ "$RESULT" = 0 ] || [ -f "$STOP_FILE" ]; then
             save_state ready "$X" "$Y" || exit 1
         fi
         exit "$RESULT"

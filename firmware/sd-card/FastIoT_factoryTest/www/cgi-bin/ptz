@@ -29,12 +29,12 @@ case "$CMD" in
         set -- "${CMD%%:*}" "$NAME"
         ;;
     stop)
-        if [ -f "$LOCK/pid" ]; then
-            kill -TERM "$(cat "$LOCK/pid")" 2>/dev/null
+        if "$PTZ" stop; then
+            echo "Stop requested"
+            exit 0
         fi
-        /tmp/v821-ptz stop
-        echo "Stop requested"
-        exit
+        echo "Stop failed"
+        exit 1
         ;;
     *)
         echo "Invalid command"
@@ -47,12 +47,9 @@ mkdir "$LOCK" 2>/dev/null || {
     exit 1
 }
 
-trap 'rm -f "$LOCK/pid"; rmdir "$LOCK"' EXIT
+trap 'rmdir "$LOCK"' EXIT
 
-"$PTZ" "$@" &
-PID=$!
-echo "$PID" > "$LOCK/pid"
-wait "$PID"
+"$PTZ" "$@"
 RESULT=$?
 if [ "$CMD" = center ] && [ "$RESULT" = 0 ]; then
     echo "Position: X=0 Y=0"

@@ -107,15 +107,15 @@
       "baseline_bytes": 66688,
       "status": "included",
       "mode": "0755",
-      "note": "Baseline file.",
-      "sha256": "537cd7bfb72cb946ad3fcdf475802ce6d2571831ecab1ba390b0f047a011e1b5"
+      "note": "Rebuilt RV32 helper handles STOP on the already-open motor device.",
+      "sha256": "9186f41c13f069310d94951267729afec92d3d32a008da181c9b756f88266485"
     },
     {
       "path": "FastIoT_factoryTest/tools/v821-ptzctl",
       "baseline_bytes": 2690,
       "status": "included",
       "mode": "0755",
-      "note": "Baseline file."
+      "note": "Cooperative STOP scoped to an active operation and verified partial position retained."
     },
     {
       "path": "FastIoT_factoryTest/tools/v821-ptzctl-core",
@@ -189,7 +189,7 @@
       "baseline_bytes": 1184,
       "status": "included",
       "mode": "0755",
-      "note": "Uses the regenerated RAM token and rejects missing or invalid tokens."
+      "note": "RAM token required and STOP delegated to the operation owner."
     },
     {
       "path": "FastIoT_factoryTest/www/index.html",

@@ -121,6 +121,9 @@ fi
 echo "Target: X=$TX Y=$TY"
 
 while [ "$X" -ne "$TX" ] || [ "$Y" -ne "$TY" ]; do
+    if [ -n "${V821_PTZ_STOP_FILE:-}" ] && [ -f "$V821_PTZ_STOP_FILE" ]; then
+        stop
+    fi
     SX=$((TX-X))
     SY=$((TY-Y))
 
