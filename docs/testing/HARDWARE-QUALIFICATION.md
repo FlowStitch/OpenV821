@@ -31,7 +31,7 @@ The **offline audit failed** the ISP fallback reporting, SCP packaging, dashboar
 
 ## v0.1.1-alpha candidate verification
 
-Repairs are on the [separate qualification branch](https://github.com/FlowStitch/OpenV821/tree/qualification/v0.1.1-alpha). Nine tests passed under WSL, including three archive and reconstruction tests and six runtime tests using isolated shell and native C fixtures.
+Repairs are on the [separate qualification branch](https://github.com/FlowStitch/OpenV821/tree/qualification/v0.1.1-alpha). Ten tests passed under WSL, including three archive and reconstruction tests and seven runtime tests using isolated shell and native C fixtures.
 
 | Candidate check | Result | Offline coverage |
 | --- | --- | --- |
@@ -41,6 +41,7 @@ Repairs are on the [separate qualification branch](https://github.com/FlowStitch
 | PTZ bounds and safe preset writes | Passed | An out-of-range fixture request caused no motor-helper action. A valid preset saved successfully. A directory collision and a simulated replacement failure returned errors, preserved the prior preset, and left no temporary file. |
 | Stock applets for candidate changes | Passed | The stock filesystem also supplies `mktemp`. The tested shell uses POSIX constructs and standard BusyBox options. Actual execution on this camera remains pending. |
 | In-flight STOP regression | Passed offline | The native C fixture verified that the owner issued STOP on the same motor descriptor. The shell fixture verified operation-scoped cancellation and preservation of a checked intermediate position. The repaired RV32 helper was rebuilt. Candidate hardware confirmation is pending. |
+| SSH address-change recovery | Passed offline | The fixture removed the initial WLAN address, supplied a different DHCP address, and verified both SSH listeners rebound to the replacement address. The HTTP daemon remains local. Candidate hardware confirmation is pending. |
 | Candidate physical checks | Not tested | The public v0.1.0-alpha and the v0.1.1-alpha candidate have separate offline results. The candidate has yet to run on hardware. Initial v0.1.0-alpha checks appear below. |
 
 ## Physical test matrix
@@ -70,7 +71,7 @@ The bench record for the old development setup is reference evidence. Entries be
 | 19 | Verify position and preset persistence across reboot | Passed |
 | 20 | Verify dashboard token regeneration across reboot | Passed |
 | 21 | Verify the same SSH host key across reboot | Passed |
-| 22 | Controlled Wi-Fi interruption, restoration and stream recovery | Requires physical verification |
+| 22 | Controlled Wi-Fi interruption, restoration and stream recovery | Failed |
 | 23 | SSH process, memory, kernel log and frame-delivery stability | Not tested |
 
 Use a verified spare FAT32 card with the known-good card held aside for rollback. Confirm safe clearance for small motor movements, and use an internally consistent center and level before testing limits. Use one preview client while measuring; stop all clients before a sensor FPS check. Use the known capture path and the FPS helper. Do not probe broad controls on `/dev/video0` or issue IR-cut actuator commands. The original working card and SPI flash are outside the test.
@@ -91,16 +92,16 @@ Use a verified spare FAT32 card with the known-good card held aside for rollback
 - On the operator's neutral target, a +30 red setting shifted mean Cr by +29.78 and a +30 blue setting shifted mean Cb by +29.83. Expanded range increased mean luma by 6.30 in the measured central region. Enabling software white balance moved both average chroma channels nearer neutral in that scene.
 - In a paired test using the same two-second white LED pulse, luma without automatic exposure and gain remained clipped at 235 through the late pulse samples. With the controller enabled, luma fell from 235 early to 116.54 during the same pulse, then recovered near its pre-pulse level. This verifies response of the combined controller. Individual exposure and gain register changes were not measured.
 - **STOP failed on Camera-1.** During an active, supervised 50-step diagonal, the exclusive motor device was busy. The dashboard handler reported `Stop requested` despite the motor helper returning `Resource busy`. The move reached 50:50. The camera was returned to the confirmed 0:0 center. A STOP request sent before movement began could cancel that pending move, so it did not demonstrate an in-flight stop.
-- Camera-1 re-associated with development Wi-Fi after one controlled reboot of the spare deployment. Uptime reset. SSH accepted the original pinned host key, PTZ restored 0:0, the preset remained 50:50, and the dashboard token changed. The authenticated tunnel decoded two sets of three 640x360 JPEGs across a reconnect after reboot. A separate transient Wi-Fi interruption is still pending.
+- Camera-1 re-associated with development Wi-Fi after one controlled reboot of the spare deployment. Uptime reset. SSH accepted the original pinned host key, PTZ restored 0:0, the preset remained 50:50, and the dashboard token changed. The authenticated tunnel decoded two sets of three 640x360 JPEGs across a reconnect after reboot. In a separate controlled hotspot interruption, the camera reassociated and obtained a different DHCP lease. The new address responded to ICMP while both alpha SSH ports refused connections. No frames resumed until the operator power-cycled Camera-1. SSH then verified the same host key with a reset uptime and a fresh dashboard stream. The fixed-address bind is present in the known-good baseline too.
 
 ## Stability stages
 
 | Stage | Status | Evidence required |
 | --- | --- | --- |
 | 15 minutes | Passed | 8,008 preview frames delivered, 27 sampled JPEGs decoded, zero stream errors, 16 successful SSH and PTZ status samples. Available memory 25,640 to 25,736 kB. No new sampled kernel error signatures. |
-| 1 hour | In progress | Check frame delivery and reconnects, memory trend, process stability and controlled PTZ response. |
-| 24 hours | Not tested | Record elapsed time, outages, representative frame and memory samples, new kernel errors, and scheduled supervised PTZ checks. |
-| 72 hours, if practical | Not tested | Extend the same monitoring with operator availability and a safe bench setup. |
+| 1 hour | In progress | A new continuous run began after the controlled network interruption and manual recovery. The deliberately interrupted run is recorded separately. |
+| 24 hours | Not tested | The operator made Camera-1 available for the one-hour stage. |
+| 72 hours, if practical | Not tested | The operator made Camera-1 available for the one-hour stage. |
 
 ## Per-file comparison
 
