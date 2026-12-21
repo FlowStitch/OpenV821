@@ -1,6 +1,6 @@
 # Hardware qualification for OpenV821 v0.1.0-alpha
 
-The **offline audit failed** the ISP fallback reporting, SCP packaging, dashboard fail-closed and SD preset-write checks. **Physical qualification is in progress.** The published v0.1.0-alpha remains the historical release. The original 40-file Camera-1 backup retained its original hashes. After operator approval, a separate 31.9 GB removable card was quick-formatted FAT32 and provisioned for Camera-1. The original working SD card and SPI flash remained untouched.
+The **offline audit failed** the ISP fallback reporting, SCP packaging, dashboard fail-closed and SD preset-write checks. **Physical qualification failed the in-flight STOP test. Extended stability testing is in progress.** The published v0.1.0-alpha remains the historical release. The original 40-file Camera-1 backup retained its original hashes. After operator approval, a separate 31.9 GB removable card was quick-formatted FAT32 and provisioned for Camera-1. The original working SD card and SPI flash remained untouched.
 
 ## Reference and method
 
@@ -27,7 +27,7 @@ The **offline audit failed** the ISP fallback reporting, SCP packaging, dashboar
 | PTZ loader, calibration and bounds | Passed | The loader, motor helper, calibration helper and persistence wrapper are byte-identical. The wrapper restores the saved driver coordinate only with valid ready state, checks position consistency, and marks state uncertain before movement. The core enforces X Ã¢Ë†â€™800 through +800 and Y Ã¢Ë†â€™450 through +150, and arrows request 50 steps. Driver counts require physical validation after missed steps, obstruction, stale state or power loss. |
 | PTZ preset writes | Failed | Moving the preset directory from RAM to FAT32 enables reboot persistence, but the script ignores directory creation and file-write errors and can announce a successful save even when storage fails. FAT32 also makes names case-insensitive. |
 | PTZ and GPIO handlers | Passed | The only published handler edits move the token lookup to RAM. Command dispatch, PTZ lock and stop handling, GPIO status and two-second lighting pulses retain the baseline behavior. The token error path is tracked above. |
-| Dashboard presentation | Passed | Only the preview label and sensor specification changed. The JavaScript and backend are byte-identical. 640Ãƒâ€”360 is the MJPEG preview size. 1280Ãƒâ€”720 at 30 FPS refers to the sensor and remains a hardware qualification step. |
+| Dashboard presentation | Passed | Only the preview label and sensor specification changed. The JavaScript and backend are byte-identical. 640Ãƒ—360 is the MJPEG preview size. 1280Ãƒ—720 at 30 FPS refers to the sensor and remains a hardware qualification step. |
 
 ## v0.1.1-alpha candidate verification
 
@@ -54,21 +54,21 @@ The bench record for the old development setup is reference evidence. Entries be
 | 4 | Patched sensor and ISP actually load with positive provenance | Not tested |
 | 5 | Measure 1280x720 sensor operation at 30 FPS | Passed |
 | 6 | Decode live 640x360 MJPEG frames | Passed |
-| 7 | Automatic exposure and gain under changing light | Requires physical verification |
-| 8 | Automatic white balance on reference scenes | Requires physical verification |
-| 9 | Manual red/blue and range controls | Requires physical verification |
+| 7 | Automatic exposure and gain under changing light | Passed |
+| 8 | Automatic white balance on a neutral target | Passed |
+| 9 | Manual red and blue offsets and luminance range | Passed |
 | 10 | Preview stop, restart and reconnect | Passed |
-| 11 | Small PTZ steps in all four directions | Requires physical verification |
-| 12 | Simultaneous pan and tilt | Requires physical verification |
+| 11 | Small PTZ steps in all four directions | Passed |
+| 12 | Simultaneous pan and tilt | Passed |
 | 13 | Verify all four software limits without hitting mechanical stops | Passed |
-| 14 | Verify STOP during a controlled move | Requires physical verification |
+| 14 | Verify STOP during a controlled move | Failed |
 | 15 | Set a verified straight and level physical center | Passed |
 | 16 | Save and recall a test preset | Passed |
-| 17 | White LED pulse, then restoration | Requires physical verification |
-| 18 | IR LED pulse, then restoration | Requires physical verification |
-| 19 | Verify position and preset persistence across reboot | Requires physical verification |
-| 20 | Check that the dashboard token changes after reboot using only its digest | Not tested |
-| 21 | Verify the same SSH host key across reboot | Not tested |
+| 17 | White LED pulse followed by restoration | Passed |
+| 18 | IR LED pulse followed by restoration | Passed |
+| 19 | Verify position and preset persistence across reboot | Passed |
+| 20 | Verify dashboard token regeneration across reboot | Passed |
+| 21 | Verify the same SSH host key across reboot | Passed |
 | 22 | Controlled Wi-Fi interruption, restoration and stream recovery | Requires physical verification |
 | 23 | SSH process, memory, kernel log and frame-delivery stability | Not tested |
 
@@ -80,16 +80,23 @@ Use a verified spare FAT32 card with the known-good card held aside for rollback
 - All 17 shipped SD files and five active RAM dashboard files matched SHA-256 hashes calculated directly from the downloaded alpha. Both patched module files on the card matched. The expected sensor, ISP and video engine module names were loaded. The generic alpha startup message and shared module name leave the identity of the running ISP unproven. The runtime `/tmp/scp` helper was absent.
 - The known FPS helper used only `/dev/video4`. It negotiated 1280x720 at a 1/30-second driver interval and measured **30.034 FPS** over 300 frame intervals in 9.989 seconds with zero buffer errors.
 - After the operator stopped the browser preview, the independent tunnel decoded three 640x360 JPEGs, closed the preview connection, then decoded another three after reconnecting. No images were retained.
-- The operator confirmed the camera was physically straight and level before saving 0:0. The dashboard then completed eight 50-step moves encompassing both directions on both axes. A diagonal request reached 50:50. The PTZ controller saved and recalled that preset and returned to 0:0. The position and preset files on the test card matched expected values. Visual confirmation of direction and simultaneous motion was requested.
+- The operator confirmed the camera was physically straight and level before saving 0:0. The dashboard then completed eight 50-step moves encompassing both directions on both axes. A diagonal request reached 50:50. The PTZ controller saved and recalled that preset and returned to 0:0. The position and preset files on the test card matched expected values. The operator confirmed each direction and the simultaneous movement.
 - The PTZ core rejected four requests one step outside their respective limits, and the production wrapper rejected an out-of-range request. Position stayed at 0:0. The wrapper marked the state uncertain after the rejected command, so the confirmed 0:0 center was saved again.
-- White and IR control activated GPIO 104 and 103 respectively. Each started at 0, read 1 during its test pulse, and returned to 0. Optical confirmation was requested.
+- White and IR control activated GPIO 104 and 103 respectively. Each started at 0, read 1 during its test pulse, and returned to 0. The operator confirmed both pulses.
 - The initial memory sample showed 41,192 kB total and 25,736 kB available. The kernel log had zero matches for the sampled Oops, call-trace, out-of-memory, segmentation-fault and panic patterns. The sample covers startup only.
+
+### Image controls, STOP and reboot
+
+- On the operator's neutral target, a +30 red setting shifted mean Cr by +29.78 and a +30 blue setting shifted mean Cb by +29.83. Expanded range increased mean luma by 6.30 in the measured central region. Enabling software white balance moved both average chroma channels nearer neutral in that scene.
+- In a paired test using the same two-second white LED pulse, luma without automatic exposure and gain remained clipped at 235 through the late pulse samples. With the controller enabled, luma fell from 235 early to 116.54 during the same pulse, then recovered near its pre-pulse level. This verifies response of the combined controller. Individual exposure and gain register changes were not measured.
+- **STOP failed on Camera-1.** During an active, supervised 50-step diagonal, the exclusive motor device was busy. The dashboard handler reported `Stop requested` despite the motor helper returning `Resource busy`. The move reached 50:50. The camera was returned to the confirmed 0:0 center. A STOP request sent before movement began could cancel that pending move, so it did not demonstrate an in-flight stop.
+- Camera-1 re-associated with development Wi-Fi after one controlled reboot of the spare deployment. Uptime reset. SSH accepted the original pinned host key, PTZ restored 0:0, the preset remained 50:50, and the dashboard token changed. The authenticated tunnel decoded two sets of three 640x360 JPEGs across a reconnect after reboot. A separate transient Wi-Fi interruption is still pending.
 
 ## Stability stages
 
 | Stage | Status | Evidence required |
 | --- | --- | --- |
-| 15 minutes | Not tested | Live frames, responsive SSH and PTZ, baseline and ending memory, kernel log changes. |
+| 15 minutes | In progress | Live frames, responsive SSH and PTZ, baseline and ending memory, kernel log changes. |
 | 1 hour | Not tested | Check frame delivery and reconnects, memory trend, process stability and controlled PTZ response. |
 | 24 hours | Not tested | Record elapsed time, outages, representative frame and memory samples, new kernel errors, and scheduled supervised PTZ checks. |
 | 72 hours, if practical | Not tested | Extend the same monitoring with operator availability and a safe bench setup. |
@@ -363,7 +370,7 @@ The reference Wi-Fi values in the first diff are redacted. No executable binarie
  <main>
  <section class="panel">
  <h2>Camera Preview</h2>
-+<p>640 Ãƒâ€” 360 software MJPEG</p>
++<p>640 Ãƒ— 360 software MJPEG</p>
  <div class="video" style="display:block;overflow:hidden">
  <img id="preview" alt="Camera preview" style="width:100%;height:100%;object-fit:contain">
  </div>
