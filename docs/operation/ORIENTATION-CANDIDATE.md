@@ -17,3 +17,27 @@ The RV32 JPEG fixture passed under QEMU. The 11 WSL unit tests passed. The priva
 | www/cgi-bin/mjpeg | 91cff76bf4c0d7324db60a50ee62b6ae849c75c31ee9cc9273fb174ff0335587 |
 | www/cgi-bin/ptz | 9f7b67481502a105420423f9178e9bf44e624b05890b25ad965bd82bae114b11 |
 | www/index.html | f841f000e2753f2b8ded6afc24030f36b38f862e4a557a2682dd75437f248757 |
+
+## Supervised procedure for the release-based overlay
+
+1. On the workstation, confirm the spare is a verified copy of published
+   v0.1.1-alpha at 1db62ae. Check the overlay's SHA256SUMS before and after
+   copying its three paths. Keep the original card available for rollback.
+2. Power off the test camera for insertion. On boot, verify the existing SSH
+   identity and both listeners, confirm normal orientation with both inversion
+   flags clear, and decode a preview frame from an asymmetric target.
+3. Set horizontal, vertical, both, then normal. Pause or restart the single
+   stream for each setting and confirm the actual decoded imagery and color
+   order. Confirm the settings persist across one supervised reboot.
+4. With clearance and the operator watching, test short pan and tilt arrows
+   first without inversion, then with each inversion flag independently.
+   Check that physical coordinates, presets, limits, center and STOP retain
+   their original meaning. Restore defaults after the trial.
+5. Record build hashes, boot identity, decoded frame evidence, any calibration
+   shifts and any write failures. Power off before restoring the rollback SD.
+
+The overlay contains the hardware orientation implementation and the
+qualified baseline dashboard with orientation controls. The design-system
+branch also includes capability-gated orientation components for future
+integration. Keep the overlay and redesigned console separate for physical
+qualification so regressions can be attributed to the correct change.
