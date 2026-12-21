@@ -23,6 +23,8 @@ The release uses the same baseline camera binaries, with [sanitized startup and 
 
 The Q602S1A reports internal identifier `Q302S1A_V821B` and platform `sun300iw1`. Its RISC-V V821 runs Linux 5.4.220 and BusyBox 1.33.2, with approximately 64 MB RAM, 8 MiB SPI NOR, an SP1405 MIPI CSI sensor, 2.4 GHz Wi-Fi, and a microSD slot tested with a nominal 64 GB card. The [hardware notes](docs/hardware/README.md) cover GPIO, the PCB and the evidence for each specification.
 
+https://www.aliexpress.us/item/3256810205420239.html
+
 | PCB UART detail | Early image sample |
 | --- | --- |
 | ![Annotated close-up of camera PCB](assets/pcb-uart.jpg) | ![Early camera capture showing a dim, featureless scene](assets/early-capture.jpg) |
