@@ -9,7 +9,7 @@ tar -xjf "$root/third-party/busybox/busybox-1.37.0.tar.bz2" -C "$out"
 source="$out/busybox-1.37.0"
 cd "$source"
 make CROSS_COMPILE="$1" allnoconfig
-sed -i 's/^# CONFIG_STATIC is not set$/CONFIG_STATIC=y/; s/^# CONFIG_SHA256SUM is not set$/CONFIG_SHA256SUM=y/' .config
+sed -i 's/^# CONFIG_STATIC is not set$/CONFIG_STATIC=y/; s/^# CONFIG_LFS is not set$/CONFIG_LFS=y/; s/^# CONFIG_SHA256SUM is not set$/CONFIG_SHA256SUM=y/' .config
 make CROSS_COMPILE="$1" oldconfig </dev/null
 make CROSS_COMPILE="$1" -j "${JOBS:-2}"
 cp busybox "$out/busybox"
