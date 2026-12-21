@@ -1,0 +1,9 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #0b1220; color: #e2e8f0; font: 100% system-ui, sans-serif; }
+header, main { max-width: 56rem; margin: auto; padding: 1rem; }
+header p, label { color: #aab9ce; }
+section { background: #111b2e; border: 1px solid #27384f; border-radius: .75rem; padding: 1rem; margin-bottom: 1rem; }
+label, input, textarea { display: block; width: 100%; margin: .5rem 0; }
+input, textarea { background: #0b1220; color: inherit; border: 1px solid #627594; border-radius: .35rem; padding: .55rem; }
+button { margin: .4rem .35rem .4rem 0; padding: .6rem .8rem; background: #254e53; color: #fff; border: 1px solid #72989d; border-radius: .4rem; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
